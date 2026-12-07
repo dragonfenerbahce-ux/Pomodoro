@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odak — Pomodoro</title>
+<meta name="theme-color" content="#0b1020">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --glass: rgba(255,255,255,.08);
+    --glass-strong: rgba(255,255,255,.14);
+    --stroke: rgba(255,255,255,.16);
+    --text: #f5f7fb;
+    --text-2: rgba(245,247,251,.72);
+    --text-3: rgba(245,247,251,.5);
+    --accent: #ffd59e;
+    --radius: 22px;
+    --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:"Outfit",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--text);background:#0b1020;
+    -webkit-font-smoothing:antialiased;user-select:none;
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;border:none;background:none}
+
+  /* ---------- Scene ---------- */
+  #sky{position:fixed;inset:0;transition:background 1.6s var(--ease)}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #vignette{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.45) 100%)}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s var(--ease)}
+  #fade.on{opacity:1}
+
+  /* ---------- Layout ---------- */
+  .app{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+    padding:max(18px,env(safe-area-inset-top)) 22px max(18px,env(safe-area-inset-bottom))}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:500;letter-spacing:.02em;font-size:18px}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  .top-actions{display:flex;gap:8px}
+  .icon-btn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;
+    background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    transition:background .2s, transform .2s var(--ease)}
+  .icon-btn:hover{background:var(--glass-strong)}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn svg{width:20px;height:20px}
+
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:0}
+
+  .modes{display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--glass);border:1px solid var(--stroke);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .mode{padding:9px 18px;border-radius:999px;font-size:14px;color:var(--text-2);transition:all .3s var(--ease)}
+  .mode.active{background:rgba(255,255,255,.92);color:#111827;font-weight:500}
+  .mode:not(.active):hover{color:var(--text)}
+
+  .timer-wrap{position:relative;width:min(340px,78vw);aspect-ratio:1;display:grid;place-items:center}
+  .ring{position:absolute;inset:0;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:3}
+  .ring .track{stroke:rgba(255,255,255,.14)}
+  .ring .bar{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .35s linear, stroke .8s;
+    filter:drop-shadow(0 0 8px var(--accent))}
+  .time-block{text-align:center}
+  .time{font-size:clamp(64px,17vw,104px);font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1;
+    text-shadow:0 4px 30px rgba(0,0,0,.35)}
+  .phase-label{margin-top:10px;font-size:14px;color:var(--text-2);letter-spacing:.14em;text-transform:uppercase}
+  .cycle-dots{display:flex;gap:7px;justify-content:center;margin-top:14px}
+  .cycle-dots span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .3s}
+  .cycle-dots span.done{background:var(--accent)}
+
+  .task{width:min(380px,86vw);text-align:center;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.18);
+    padding:8px 6px;font-size:16px;color:var(--text);outline:none;transition:border-color .2s}
+  .task::placeholder{color:var(--text-2)}
+  .task{text-shadow:0 1px 12px rgba(0,0,0,.35)}
+  .task:focus{border-color:rgba(255,255,255,.5)}
+
+  .controls{display:flex;align-items:center;gap:18px}
+  .play{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.94);color:#111827;display:grid;place-items:center;
+    box-shadow:0 10px 40px rgba(0,0,0,.35);transition:transform .25s var(--ease)}
+  .play:hover{transform:scale(1.05)}
+  .play:active{transform:scale(.95)}
+  .play svg{width:30px;height:30px}
+  .ctrl{width:52px;height:52px;border-radius:50%}
+
+  .presets{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:92vw}
+  .chip{padding:8px 14px;border-radius:999px;font-size:13px;background:var(--glass);border:1px solid var(--stroke);
+    color:var(--text-2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:all .2s var(--ease)}
+  .chip:hover{color:var(--text);background:var(--glass-strong)}
+  .chip.active{color:#111827;background:rgba(255,255,255,.9);border-color:transparent}
+
+  .bottombar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .today-pill{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:16px;background:var(--glass);
+    border:1px solid var(--stroke);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:13px;color:var(--text-2)}
+  .today-pill b{color:var(--text);font-weight:500;font-size:15px}
+  .mini-goal{width:80px;height:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+  .mini-goal i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .6s var(--ease)}
+  .sound{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:16px;background:var(--glass);
+    border:1px solid var(--stroke);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .scene-btn{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:12px;transition:background .2s}
+  .scene-btn:hover{background:rgba(255,255,255,.08)}
+  .scene-thumb{width:34px;height:34px;border-radius:10px;border:1px solid var(--stroke)}
+  .scene-name{font-size:14px;text-align:left;line-height:1.15}
+  .scene-name small{display:block;color:var(--text-3);font-size:11px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:4px;background:rgba(255,255,255,.2);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:#fff;cursor:pointer}
+
+  /* Zen: hide chrome while running & idle */
+  body.zen .topbar, body.zen .bottombar, body.zen .presets, body.zen .modes, body.zen .controls .ctrl{opacity:0;pointer-events:none}
+  .topbar,.bottombar,.presets,.modes,.controls .ctrl{transition:opacity .8s var(--ease)}
+  body.zen{cursor:none}
+
+  /* ---------- Sheets ---------- */
+  .overlay{position:fixed;inset:0;z-index:10;background:rgba(5,8,18,.35);opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+  .overlay.open{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;z-index:11;top:12px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));
+    background:rgba(16,20,34,.72);border:1px solid var(--stroke);border-radius:26px;
+    backdrop-filter:blur(30px) saturate(140%);-webkit-backdrop-filter:blur(30px) saturate(140%);
+    transform:translateX(110%);transition:transform .45s var(--ease);display:flex;flex-direction:column;overflow:hidden}
+  .sheet.open{transform:none}
+  .sheet header{display:flex;align-items:center;justify-content:space-between;padding:20px 22px 10px}
+  .sheet h2{font-weight:500;font-size:20px}
+  .sheet .body{padding:8px 22px 24px;overflow:auto;flex:1}
+  .sheet .body::-webkit-scrollbar{width:0}
+
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .stat{padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+  .stat .k{font-size:12px;color:var(--text-3);letter-spacing:.04em}
+  .stat .v{font-size:26px;font-weight:300;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:13px;color:var(--text-2);margin-left:3px}
+  .card{padding:16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);margin-bottom:14px}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .card-head h3{font-size:14px;font-weight:500}
+  .card-head span{font-size:12px;color:var(--text-3)}
+  .seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(255,255,255,.06)}
+  .seg button{font-size:12px;padding:4px 10px;border-radius:8px;color:var(--text-2)}
+  .seg button.active{background:rgba(255,255,255,.14);color:var(--text)}
+  #chart{position:relative}
+  #chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .tip{position:absolute;pointer-events:none;padding:7px 10px;border-radius:10px;background:rgba(10,12,22,.92);border:1px solid var(--stroke);
+    font-size:12px;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .15s}
+  .tip b{font-weight:500}
+  .goal-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}
+  .goal-bar i{display:block;height:100%;border-radius:8px;background:var(--accent);transition:width .6s var(--ease)}
+  .history{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .history li{display:flex;justify-content:space-between;font-size:13px;color:var(--text-2);padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .history li b{color:var(--text);font-weight:400}
+  .empty{font-size:13px;color:var(--text-3);text-align:center;padding:10px 0}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  .field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
+  .field label{color:var(--text-2)}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.08);font-size:16px}
+  .stepper button:hover{background:rgba(255,255,255,.15)}
+  .stepper output{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+  .switch{position:relative;width:44px;height:26px;border-radius:26px;background:rgba(255,255,255,.18);transition:background .25s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+  .switch.on{background:#4ade80}
+  .switch.on::after{transform:translateX(18px)}
+  .danger{margin-top:20px;width:100%;padding:12px;border-radius:14px;background:rgba(248,113,113,.12);color:#fca5a5;font-size:14px}
+  .section-t{font-size:12px;color:var(--text-3);letter-spacing:.1em;text-transform:uppercase;margin:18px 0 4px}
+  .keys{font-size:12px;color:var(--text-3);line-height:1.9;margin-top:16px}
+  kbd{padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.1);font-family:inherit;font-size:11px;color:var(--text-2)}
+
+  .scenes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .scene-card{position:relative;aspect-ratio:4/5;border-radius:18px;overflow:hidden;border:2px solid transparent;text-align:left;
+    transition:transform .25s var(--ease), border-color .2s}
+  .scene-card:hover{transform:translateY(-2px)}
+  .scene-card.active{border-color:#fff}
+  .scene-card .lbl{position:absolute;left:12px;bottom:10px;right:12px;font-size:15px;font-weight:500;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .scene-card .lbl small{display:block;font-size:11px;font-weight:400;color:rgba(255,255,255,.75)}
+
+  /* Custom duration modal */
+  .modal{position:fixed;z-index:12;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none;
+    width:min(340px,90vw);padding:22px;border-radius:24px;background:rgba(16,20,34,.85);border:1px solid var(--stroke);
+    backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);transition:all .3s var(--ease);text-align:center}
+  .modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+  .modal h3{font-weight:500;margin-bottom:14px}
+  .modal input{width:100%;font-size:44px;font-weight:200;text-align:center;background:transparent;border:none;border-bottom:1px solid var(--stroke);outline:none;padding:6px}
+  .modal .row{display:flex;gap:8px;margin-top:18px}
+  .modal .row button{flex:1;padding:12px;border-radius:14px;background:rgba(255,255,255,.1)}
+  .modal .row button.primary{background:#fff;color:#111827;font-weight:500}
+
+  .toast{position:fixed;z-index:20;left:50%;bottom:30px;transform:translate(-50%,20px);opacity:0;padding:12px 18px;border-radius:14px;
+    background:rgba(16,20,34,.88);border:1px solid var(--stroke);backdrop-filter:blur(20px);font-size:14px;transition:all .35s var(--ease);pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:560px){
+    .bottombar{justify-content:center}
+    .today-pill{order:2}
+    .presets .chip{padding:7px 12px}
+    .play{width:70px;height:70px}
+  }
+  @media (max-height:640px){ .center{gap:14px} .timer-wrap{width:min(250px,60vh)} }
+  @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="fade"></div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span>Odak</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnStats" title="İstatistikler (I)" aria-label="İstatistikler">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFull" title="Tam ekran (F)" aria-label="Tam ekran">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="Ayarlar" aria-label="Ayarlar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <main class="center">
+    <div class="modes" role="tablist">
+      <button class="mode active" data-mode="focus">Odak</button>
+      <button class="mode" data-mode="short">Kısa Mola</button>
+      <button class="mode" data-mode="long">Uzun Mola</button>
+    </div>
+
+    <div class="timer-wrap">
+      <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="96"/>
+        <circle class="bar" id="ringBar" cx="100" cy="100" r="96"/>
+      </svg>
+      <div class="time-block">
+        <div class="time" id="time">25:00</div>
+        <div class="phase-label" id="phaseLabel">Odaklanma zamanı</div>
+        <div class="cycle-dots" id="cycleDots"></div>
+      </div>
+    </div>
+
+    <input class="task" id="task" maxlength="60" placeholder="Neye odaklanıyorsun?" autocomplete="off">
+
+    <div class="controls">
+      <button class="icon-btn ctrl" id="btnReset" title="Sıfırla (R)" aria-label="Sıfırla">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.5h4.5"/></svg>
+      </button>
+      <button class="play" id="btnPlay" title="Başlat / Duraklat (Boşluk)" aria-label="Başlat">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      </button>
+      <button class="icon-btn ctrl" id="btnSkip" title="Sonrakine geç (S)" aria-label="Atla">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l9 7-9 7z"/><path d="M19 5v14"/></svg>
+      </button>
+    </div>
+
+    <div class="presets" id="presets">
+      <button class="chip" data-min="5">5 dk</button>
+      <button class="chip" data-min="15">15 dk</button>
+      <button class="chip" data-min="25">25 dk</button>
+      <button class="chip" data-min="45">45 dk</button>
+      <button class="chip" data-min="60">60 dk</button>
+      <button class="chip" data-min="custom">Özel…</button>
+    </div>
+  </main>
+
+  <div class="bottombar">
+    <div class="sound">
+      <button class="scene-btn" id="btnScenes" title="Ortam seç (E)">
+        <span class="scene-thumb" id="sceneThumb"></span>
+        <span class="scene-name"><span id="sceneName">Orman</span><small>Ortamı değiştir</small></span>
+      </button>
+      <button class="icon-btn" id="btnMute" style="width:38px;height:38px;border-radius:11px" title="Ses (M)" aria-label="Ses aç/kapat"></button>
+      <input type="range" id="volume" min="0" max="100" value="55" aria-label="Ses seviyesi">
+    </div>
+    <button class="today-pill" id="todayPill" title="İstatistikler">
+      <span>Bugün</span><b id="todayMin">0 dk</b>
+      <span class="mini-goal"><i id="miniGoal" style="width:0"></i></span>
+    </button>
+  </div>
+</div>
+
+<!-- Overlay & sheets -->
+<div class="overlay" id="overlay"></div>
+
+<aside class="sheet" id="sheetStats" aria-label="İstatistikler">
+  <header><h2>İstatistikler</h2>
+    <button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body">
+    <div class="stats-grid">
+      <div class="stat"><div class="k">Bugün</div><div class="v" id="sToday">0<small>dk</small></div></div>
+      <div class="stat"><div class="k">Bu hafta</div><div class="v" id="sWeek">0<small>dk</small></div></div>
+      <div class="stat"><div class="k">Tamamlanan seans</div><div class="v" id="sSessions">0</div></div>
+      <div class="stat"><div class="k">Seri</div><div class="v" id="sStreak">0<small>gün</small></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Günlük hedef</h3><span id="goalText">0 / 120 dk</span></div>
+      <div class="goal-bar"><i id="goalBar" style="width:0"></i></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3 id="chartTitle">Bu hafta odaklanma</h3>
+        <div class="seg" id="weekSeg">
+          <button class="active" data-w="0">Bu hafta</button>
+          <button data-w="-1">Geçen hafta</button>
+        </div>
+      </div>
+      <div id="chart"><div class="tip" id="tip"></div></div>
+      <table class="sr-only" id="chartTable"></table>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Bugünkü seanslar</h3><span id="histCount"></span></div>
+      <ul class="history" id="history"></ul>
+    </div>
+  </div>
+</aside>
+
+<aside class="sheet" id="sheetSettings" aria-label="Ayarlar">
+  <header><h2>Ayarlar</h2>
+    <button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body">
+    <div class="section-t">Süreler</div>
+    <div class="field"><label>Odak</label><div class="stepper" data-key="focus" data-step="5" data-min="5" data-max="180" data-unit="dk"></div></div>
+    <div class="field"><label>Kısa mola</label><div class="stepper" data-key="short" data-step="1" data-min="1" data-max="30" data-unit="dk"></div></div>
+    <div class="field"><label>Uzun mola</label><div class="stepper" data-key="long" data-step="5" data-min="5" data-max="60" data-unit="dk"></div></div>
+    <div class="field"><label>Uzun mola aralığı</label><div class="stepper" data-key="interval" data-step="1" data-min="2" data-max="8" data-unit="seans"></div></div>
+    <div class="section-t">Hedef</div>
+    <div class="field"><label>Günlük odak hedefi</label><div class="stepper" data-key="goal" data-step="15" data-min="15" data-max="600" data-unit="dk"></div></div>
+    <div class="section-t">Davranış</div>
+    <div class="field"><label>Molaları otomatik başlat</label><button class="switch" data-toggle="autoBreak"></button></div>
+    <div class="field"><label>Odağı otomatik başlat</label><button class="switch" data-toggle="autoFocus"></button></div>
+    <div class="field"><label>Çalışırken arayüzü gizle</label><button class="switch" data-toggle="zen"></button></div>
+    <div class="field"><label>Bitiş zil sesi</label><button class="switch" data-toggle="chime"></button></div>
+    <div class="field"><label>Bildirimler</label><button class="switch" data-toggle="notify"></button></div>
+    <div class="keys">
+      <kbd>Boşluk</kbd> başlat/duraklat &nbsp; <kbd>R</kbd> sıfırla &nbsp; <kbd>S</kbd> atla<br>
+      <kbd>F</kbd> tam ekran &nbsp; <kbd>M</kbd> ses &nbsp; <kbd>E</kbd> ortamlar &nbsp; <kbd>I</kbd> istatistik
+    </div>
+    <button class="danger" id="btnClear">Tüm istatistikleri sil</button>
+  </div>
+</aside>
+
+<aside class="sheet" id="sheetScenes" aria-label="Ortamlar">
+  <header><h2>Ortamlar</h2>
+    <button class="icon-btn" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div class="body"><div class="scenes" id="sceneList"></div></div>
+</aside>
+
+<div class="modal" id="customModal">
+  <h3>Özel süre (dakika)</h3>
+  <input type="number" id="customInput" min="1" max="240" value="30">
+  <div class="row"><button id="customCancel">Vazgeç</button><button class="primary" id="customOk">Başlat</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ============ Storage ============ */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem("odak."+k); return v ? JSON.parse(v) : d; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem("odak."+k, JSON.stringify(v)); }catch{} }
+};
+const defaults = { focus:25, short:5, long:15, interval:4, goal:120, autoBreak:true, autoFocus:false, zen:true, chime:true, notify:false, scene:"forest", volume:55, muted:true };
+const settings = Object.assign({}, defaults, LS.get("settings", {}));
+const saveSettings = () => LS.set("settings", settings);
+// log: { "YYYY-MM-DD": { sec: number, sessions: [{t: ts, sec, task}] } }
+let log = LS.get("log", {});
+const saveLog = () => LS.set("log", log);
+
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+/* ============ Scenes ============ */
+const SCENES = {
+  forest: { name:"Orman", sub:"Ateş böcekleri, kuşlar", accent:"#c8f7a0",
+    sky:"linear-gradient(180deg,#0d2a2b 0%,#16413a 45%,#22503d 70%,#0b1f1a 100%)",
+    layers:["#1a3b33","#123029","#0b241e","#061814"], kind:"trees", fx:"fireflies" },
+  rain: { name:"Yağmur", sub:"Pencereye vuran yağmur", accent:"#a9c9ff",
+    sky:"linear-gradient(180deg,#2b3445 0%,#3d4a5e 50%,#4a5a6e 75%,#232b38 100%)",
+    layers:["#3a4658","#2d3848","#222b38","#161c26"], kind:"hills", fx:"rain" },
+  ocean: { name:"Okyanus", sub:"Gün batımında dalgalar", accent:"#ffd59e",
+    sky:"linear-gradient(180deg,#2c2a5a 0%,#7b4a7a 35%,#e7826a 68%,#f6b980 80%,#1f3b5a 80.2%,#0f2240 100%)",
+    layers:[], kind:"ocean", fx:"waves" },
+  night: { name:"Yıldızlı Gece", sub:"Cırcır böcekleri, sessizlik", accent:"#d7c8ff",
+    sky:"linear-gradient(180deg,#05061a 0%,#141640 45%,#2b2463 75%,#3d2b6b 100%)",
+    layers:["#1d1a45","#151236","#0e0c27","#07061a"], kind:"mountains", fx:"stars" },
+  snow: { name:"Karlı Dağ", sub:"Rüzgâr ve kar", accent:"#e2f3ff",
+    sky:"linear-gradient(180deg,#8ea8c3 0%,#b6c8da 45%,#d8e3ee 80%,#eef3f8 100%)",
+    layers:["#c3d2e0","#9fb4c8","#7f97ad","#5d7489"], kind:"mountains", fx:"snow" },
+  fire: { name:"Kamp Ateşi", sub:"Çıtırdayan odunlar", accent:"#ffb27a",
+    sky:"linear-gradient(180deg,#0c0a1a 0%,#1d1426 50%,#3a1e22 80%,#4a2418 100%)",
+    layers:["#24161f","#1a1018","#120b11","#0a0609"], kind:"trees", fx:"embers" },
+};
+
+const canvas = $("#scene"), ctx = canvas.getContext("2d");
+let W = 0, H = 0, DPR = 1, bgLayer = null, particles = [], sceneId = settings.scene in SCENES ? settings.scene : "forest";
+
+function rng(seed){ return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+function buildBackground(){
+  const s = SCENES[sceneId];
+  bgLayer = document.createElement("canvas");
+  bgLayer.width = W*DPR; bgLayer.height = H*DPR;
+  const g = bgLayer.getContext("2d"); g.scale(DPR, DPR);
+  const r = rng(1234);
+
+  if (s.fx === "stars" || s.fx === "embers"){
+    // moon / glow
+    const mx = W*0.76, my = H*0.2;
+    const glow = g.createRadialGradient(mx,my,0,mx,my,Math.min(W,H)*0.35);
+    glow.addColorStop(0, s.fx==="stars" ? "rgba(220,210,255,.25)" : "rgba(255,140,80,.0)"); glow.addColorStop(1,"rgba(0,0,0,0)");
+    g.fillStyle = glow; g.fillRect(0,0,W,H);
+    if (s.fx === "stars"){ g.fillStyle = "#f4efff"; g.beginPath(); g.arc(mx,my,Math.min(W,H)*0.045,0,7); g.fill();
+      g.fillStyle = "#141640"; g.beginPath(); g.arc(mx+Math.min(W,H)*0.018,my-Math.min(W,H)*0.01,Math.min(W,H)*0.04,0,7); g.fill(); }
+  }
+  if (s.kind === "ocean"){
+    const sx = W*0.72, sy = H*0.8;
+    const glow = g.createRadialGradient(sx,sy,0,sx,sy,Math.max(W,H)*0.5);
+    glow.addColorStop(0,"rgba(255,210,150,.55)"); glow.addColorStop(1,"rgba(255,160,120,0)");
+    g.fillStyle = glow; g.fillRect(0,0,W,H*0.802);
+    g.save(); g.beginPath(); g.rect(0,0,W,H*0.802); g.clip();
+    g.fillStyle = "#ffe2b0"; g.beginPath(); g.arc(sx,sy,Math.min(W,H)*0.09,0,7); g.fill(); g.restore();
+    // sun reflection
+    for (let i=0;i<40;i++){
+      const y = H*0.805 + i*(H*0.19/40), w = (Math.min(W,H)*0.16)*(1-i/50)*(0.5+r()*0.8);
+      g.fillStyle = `rgba(255,214,160,${0.35*(1-i/40)})`; g.fillRect(sx-w/2+ (r()-.5)*20, y, w, 2);
+    }
+    return;
+  }
+
+  s.layers.forEach((col, i) => {
+    const base = H*(0.55 + i*0.1), amp = H*(0.14 - i*0.02);
+    g.fillStyle = col; g.beginPath(); g.moveTo(0,H);
+    if (s.kind === "mountains"){
+      let x = 0, y = base - r()*amp; g.lineTo(0,y);
+      while (x < W){ x += 40 + r()*120; y = base - r()*amp*(i===0?1.6:1.1); g.lineTo(x,y); }
+    } else {
+      for (let x=0; x<=W+20; x+=20){
+        const y = base - amp*0.5*(Math.sin(x/(180+i*60) + i*2) + 1) - amp*0.25*Math.sin(x/70+i);
+        g.lineTo(x,y);
+      }
+    }
+    g.lineTo(W,H); g.closePath(); g.fill();
+    if (s.kind === "mountains" && s.fx === "snow" && i < 2){ /* haze */ g.fillStyle="rgba(255,255,255,.12)"; g.fillRect(0,base-amp,W,amp*2); }
+    if (s.kind === "trees"){
+      const n = Math.ceil(W / (26 - i*3));
+      for (let k=0;k<n;k++){
+        const x = k*(26-i*3) + r()*14, th = (40 + i*28) * (0.6 + r()*0.8);
+        const y = base - amp*0.5*(Math.sin(x/(180+i*60) + i*2) + 1) - amp*0.25*Math.sin(x/70+i) + 6;
+        const tw = th*0.32;
+        g.beginPath(); g.moveTo(x, y-th);
+        for (let t=1;t<=4;t++){ g.lineTo(x - tw*(t/4), y - th + th*(t/4.4)); g.lineTo(x - tw*(t/4)*0.45, y - th + th*(t/4.4)); }
+        g.lineTo(x, y);
+        for (let t=4;t>=1;t--){ g.lineTo(x + tw*(t/4)*0.45, y - th + th*(t/4.4)); g.lineTo(x + tw*(t/4), y - th + th*(t/4.4)); }
+        g.closePath(); g.fill();
+      }
+    }
+  });
+  if (s.fx === "embers"){ // campfire glow
+    const fx = W*0.5, fy = H*0.9;
+    const glow = g.createRadialGradient(fx,fy,0,fx,fy,Math.min(W,H)*0.6);
+    glow.addColorStop(0,"rgba(255,130,50,.45)"); glow.addColorStop(1,"rgba(255,90,30,0)");
+    g.fillStyle = glow; g.fillRect(0,0,W,H);
+  }
+}
+
+function makeParticles(){
+  const s = SCENES[sceneId], area = W*H/ (1280*800);
+  particles = [];
+  const r = Math.random;
+  const counts = { fireflies: 46, rain: 380, stars: 260, snow: 220, embers: 70, waves: 0 };
+  const n = Math.round((counts[s.fx]||0) * Math.max(.4, area));
+  for (let i=0;i<n;i++){
+    particles.push({ x:r()*W, y:r()*H, z:r(), p:r()*Math.PI*2, vx:0, vy:0 });
+  }
+  if (s.fx === "stars") particles.forEach(p => p.y = r()*H*0.7);
+}
+
+let lastT = performance.now(), shooting = null;
+function frame(t){
+  const dt = Math.min(50, t - lastT) / 16.67; lastT = t;
+  const s = SCENES[sceneId];
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  if (s.fx === "stars"){
+    for (const p of particles){
+      const a = 0.35 + 0.65*Math.abs(Math.sin(t/1400*(0.4+p.z) + p.p));
+      ctx.fillStyle = `rgba(255,255,255,${a*(0.4+p.z*0.6)})`;
+      ctx.fillRect(p.x, p.y, 0.6+p.z*1.4, 0.6+p.z*1.4);
+    }
+    if (!shooting && Math.random() < 0.002*dt) shooting = { x: Math.random()*W*0.7, y: Math.random()*H*0.3, l: 0 };
+    if (shooting){
+      shooting.l += dt; const k = shooting.l;
+      const x = shooting.x + k*9, y = shooting.y + k*4;
+      const grd = ctx.createLinearGradient(x-90,y-40,x,y); grd.addColorStop(0,"rgba(255,255,255,0)"); grd.addColorStop(1,`rgba(255,255,255,${Math.max(0,1-k/40)})`);
+      ctx.strokeStyle = grd; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x-90,y-40); ctx.lineTo(x,y); ctx.stroke();
+      if (k > 40) shooting = null;
+    }
+  }
+  ctx.drawImage(bgLayer, 0, 0, W, H);
+
+  if (s.fx === "fireflies"){
+    for (const p of particles){
+      p.p += 0.01*dt; p.x += Math.cos(p.p*1.3+p.z*9)*0.35*dt; p.y += Math.sin(p.p+p.z*5)*0.25*dt;
+      if (p.y < H*0.35) p.y = H*0.95; if (p.x<0) p.x=W; if (p.x>W) p.x=0;
+      const a = Math.max(0, Math.sin(t/900*(0.5+p.z) + p.p*3));
+      const rad = 1.5 + p.z*2;
+      const g = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rad*6);
+      g.addColorStop(0,`rgba(220,255,150,${a})`); g.addColorStop(1,"rgba(220,255,150,0)");
+      ctx.fillStyle = g; ctx.fillRect(p.x-rad*6,p.y-rad*6,rad*12,rad*12);
+    }
+  } else if (s.fx === "rain"){
+    ctx.strokeStyle = "rgba(200,220,255,.28)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (const p of particles){
+      const sp = (14 + p.z*14)*dt; p.y += sp; p.x -= sp*0.12;
+      if (p.y > H){ p.y = -20; p.x = Math.random()*W*1.1; }
+      ctx.moveTo(p.x,p.y); ctx.lineTo(p.x+2.4*(0.5+p.z), p.y-14*(0.5+p.z));
+    }
+    ctx.stroke();
+  } else if (s.fx === "snow"){
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (const p of particles){
+      p.y += (0.4+p.z*1.2)*dt; p.x += (Math.sin(t/2000+p.p)*0.6 + 0.3)*dt;
+      if (p.y > H){ p.y = -5; p.x = Math.random()*W; } if (p.x > W) p.x = 0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,0.8+p.z*2.2,0,7); ctx.fill();
+    }
+  } else if (s.fx === "embers"){
+    for (const p of particles){
+      p.y -= (0.6+p.z*1.4)*dt; p.x += Math.sin(t/600+p.p*5)*0.5*dt;
+      if (p.y < H*0.25 || p.vy === 0){ p.y = H*(0.88+Math.random()*0.1); p.x = W*0.5 + (Math.random()-.5)*W*0.18; p.vy = 1; }
+      const life = (p.y - H*0.25)/(H*0.7);
+      ctx.fillStyle = `rgba(255,${150+p.z*80|0},80,${life})`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,0.8+p.z*1.6,0,7); ctx.fill();
+    }
+    // flame flicker
+    const fx = W*0.5, fy = H*0.92, f = 0.85 + Math.sin(t/90)*0.08 + Math.sin(t/37)*0.05;
+    const g = ctx.createRadialGradient(fx,fy,0,fx,fy,Math.min(W,H)*0.12*f);
+    g.addColorStop(0,"rgba(255,220,140,.95)"); g.addColorStop(.4,"rgba(255,140,60,.6)"); g.addColorStop(1,"rgba(255,80,20,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx,fy,Math.min(W,H)*0.12*f,0,7); ctx.fill();
+  } else if (s.fx === "waves"){
+    const horizon = H*0.802;
+    for (let i=0;i<14;i++){
+      const y = horizon + Math.pow(i/14,1.6)*(H-horizon) + 6;
+      ctx.strokeStyle = `rgba(255,220,190,${0.05+ i*0.012})`; ctx.lineWidth = 1 + i*0.12; ctx.beginPath();
+      for (let x=0;x<=W;x+=12){
+        const yy = y + Math.sin(x/(60+i*14) + t/(1400-i*40) + i)*(1.5+i*0.6);
+        x === 0 ? ctx.moveTo(x,yy) : ctx.lineTo(x,yy);
+      }
+      ctx.stroke();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio||1);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W*DPR; canvas.height = H*DPR;
+  buildBackground(); makeParticles();
+}
+
+function applyScene(id, animate = true){
+  const go = () => {
+    sceneId = id; settings.scene = id; saveSettings();
+    const s = SCENES[id];
+    $("#sky").style.background = s.sky;
+    document.documentElement.style.setProperty("--accent", s.accent);
+    $("#sceneName").textContent = s.name;
+    $("#sceneThumb").style.background = s.sky;
+    buildBackground(); makeParticles();
+    $$(".scene-card").forEach(c => c.classList.toggle("active", c.dataset.id === id));
+    Sound.setScene(id);
+  };
+  if (!animate) return go();
+  $("#fade").classList.add("on");
+  setTimeout(() => { go(); $("#fade").classList.remove("on"); }, 450);
+}
+
+/* ============ Ambient sound (Web Audio, procedural) ============ */
+const Sound = (() => {
+  let ac = null, master = null, current = [], timers = [], scene = null;
+  const ensure = () => {
+    if (!ac){
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    }
+    if (ac.state === "suspended") ac.resume();
+    return ac;
+  };
+  function noise(type){
+    const len = ac.sampleRate*4, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,last=0;
+    for (let i=0;i<len;i++){
+      const w = Math.random()*2-1;
+      if (type==="white") d[i] = w*0.5;
+      else if (type==="pink"){ b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;
+        d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*0.11; b6=w*.115926; }
+      else { last = (last + 0.02*w)/1.02; d[i] = last*3.5; }
+    }
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true; return src;
+  }
+  const filt = (type, f, q=0.7) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+  function chain(...nodes){ for (let i=0;i<nodes.length-1;i++) nodes[i].connect(nodes[i+1]); return nodes; }
+  function lfo(param, rate, depth){ const o = ac.createOscillator(), g = gain(depth); o.frequency.value = rate; o.connect(g).connect(param); o.start(); current.push(o); }
+  function every(min, max, fn){ let id; const loop = () => { fn(); id = setTimeout(loop, min + Math.random()*(max-min)); timers.push(id); }; id = setTimeout(loop, min*Math.random()); timers.push(id); }
+
+  function chirp(out){
+    const t = ac.currentTime, o = ac.createOscillator(), g = gain(0);
+    const f = 2400 + Math.random()*2200; o.type = "sine";
+    const notes = 2 + (Math.random()*4|0);
+    for (let i=0;i<notes;i++){ const s = t + i*0.11;
+      o.frequency.setValueAtTime(f*(1+Math.random()*0.2), s); o.frequency.exponentialRampToValueAtTime(f*(0.7+Math.random()*0.5), s+0.08);
+      g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.05, s+0.015); g.gain.linearRampToValueAtTime(0, s+0.09); }
+    const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    if (pan){ pan.pan.value = Math.random()*1.6-0.8; o.connect(g).connect(pan).connect(out); } else o.connect(g).connect(out);
+    o.start(t); o.stop(t + notes*0.11 + 0.1);
+  }
+  function crickets(out, level){
+    const o = ac.createOscillator(); o.frequency.value = 4400; const g = gain(0); const am = ac.createOscillator(); am.type="square"; am.frequency.value = 28;
+    const amg = gain(level*0.5); am.connect(amg).connect(g.gain);
+    const slow = ac.createOscillator(); slow.frequency.value = 0.9; const sg = gain(level*0.5); slow.connect(sg).connect(g.gain);
+    o.connect(g).connect(out); o.start(); am.start(); slow.start(); current.push(o, am, slow);
+  }
+  function crackle(out){
+    const t = ac.currentTime, src = noise("white"), g = gain(0), f = filt("bandpass", 1500+Math.random()*3000, 2);
+    chain(src, f, g, out); g.gain.setValueAtTime(0.25+Math.random()*0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.03+Math.random()*0.05);
+    src.start(t, Math.random()*3); src.stop(t+0.12);
+  }
+  function drip(out){
+    const t = ac.currentTime, o = ac.createOscillator(), g = gain(0);
+    o.frequency.setValueAtTime(1200+Math.random()*1500, t); o.frequency.exponentialRampToValueAtTime(400, t+0.06);
+    g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.08); o.connect(g).connect(out); o.start(t); o.stop(t+0.1);
+  }
+
+  function build(id){
+    stopAll();
+    const bus = gain(0); bus.connect(master); current.push({ stop(){ bus.disconnect(); } });
+    bus.gain.setTargetAtTime(1, ac.currentTime, 0.8);
+    const add = (src, ...rest) => { chain(src, ...rest, bus); src.start(); current.push(src); };
+    if (id === "rain"){
+      add(noise("pink"), filt("highpass", 500), filt("lowpass", 7000), gain(0.9));
+      add(noise("brown"), filt("lowpass", 300), gain(0.5));
+      every(60, 260, () => drip(bus));
+    } else if (id === "forest"){
+      const g = gain(0.35); add(noise("brown"), filt("lowpass", 700), g); lfo(g.gain, 0.07, 0.15);
+      add(noise("pink"), filt("bandpass", 3000, 0.4), gain(0.05));
+      every(1800, 6000, () => chirp(bus));
+    } else if (id === "ocean"){
+      const g = gain(0.4); const lp = filt("lowpass", 700);
+      add(noise("brown"), lp, g); lfo(g.gain, 0.09, 0.35); lfo(lp.frequency, 0.09, 400);
+      const g2 = gain(0.08); add(noise("pink"), filt("highpass", 2000), g2); lfo(g2.gain, 0.09, 0.07);
+    } else if (id === "night"){
+      add(noise("brown"), filt("lowpass", 400), gain(0.25));
+      crickets(bus, 0.012);
+    } else if (id === "snow"){
+      const bp = filt("bandpass", 600, 1.2), g = gain(0.6);
+      add(noise("white"), bp, g); lfo(bp.frequency, 0.06, 350); lfo(g.gain, 0.11, 0.35);
+      add(noise("brown"), filt("lowpass", 250), gain(0.35));
+    } else if (id === "fire"){
+      add(noise("brown"), filt("lowpass", 500), gain(0.7));
+      every(40, 420, () => crackle(bus));
+      every(2000, 6000, () => { for (let i=0;i<4;i++) setTimeout(() => crackle(bus), i*40); });
+    }
+  }
+  function stopAll(){
+    timers.forEach(clearTimeout); timers = [];
+    current.forEach(n => { try{ n.stop(); }catch{} }); current = [];
+  }
+  function apply(){
+    if (!ac) return;
+    const v = settings.muted ? 0 : (settings.volume/100)**1.6 * 0.9;
+    master.gain.setTargetAtTime(v, ac.currentTime, 0.25);
+  }
+  return {
+    setScene(id){ scene = id; if (ac && !settings.muted) build(id); },
+    enable(){ ensure(); if (!current.length) build(scene || sceneId); apply(); },
+    apply,
+    chime(){
+      ensure(); const t = ac.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = ac.createOscillator(), g = gain(0); o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t+i*0.18); g.gain.linearRampToValueAtTime(0.18, t+i*0.18+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+i*0.18+2.2);
+        o.connect(g).connect(ac.destination); o.start(t+i*0.18); o.stop(t+i*0.18+2.3);
+      });
+    }
+  };
+})();
+
+function renderMute(){
+  $("#btnMute").innerHTML = settings.muted
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  $("#volume").style.opacity = settings.muted ? .45 : 1;
+}
+function toggleMute(){
+  settings.muted = !settings.muted; saveSettings(); renderMute();
+  if (!settings.muted) Sound.enable(); else Sound.apply();
+}
+
+/* ============ Timer ============ */
+const MODES = { focus:{label:"Odaklanma zamanı"}, short:{label:"Kısa mola"}, long:{label:"Uzun mola"} };
+const state = {
+  mode:"focus", duration: settings.focus*60, remaining: settings.focus*60,
+  running:false, endAt:0, startedAt:0, elapsedFocus:0, cycle:0, override:null,
+};
+const CIRC = 2*Math.PI*96;
+$("#ringBar").style.strokeDasharray = CIRC;
+
+const fmt = s => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s/60), r = s%60; return `${String(m).padStart(2,"0")}:${String(r).padStart(2,"0")}`; };
+
+function render(){
+  const t = fmt(state.remaining);
+  $("#time").textContent = t;
+  const frac = state.duration ? 1 - state.remaining/state.duration : 0;
+  $("#ringBar").style.strokeDashoffset = CIRC * (1 - frac);
+  document.title = state.running ? `${t} · ${state.mode==="focus" ? "Odak" : "Mola"}` : "Odak — Pomodoro";
+  $("#phaseLabel").textContent = state.running || state.remaining < state.duration ? MODES[state.mode].label : (state.mode === "focus" ? "Hazır olduğunda başla" : MODES[state.mode].label);
+  $("#playIcon").innerHTML = state.running
+    ? '<rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/>'
+    : '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/>';
+  $("#btnPlay").setAttribute("aria-label", state.running ? "Duraklat" : "Başlat");
+  $$(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+  const dots = $("#cycleDots"); dots.innerHTML = "";
+  for (let i=0;i<settings.interval;i++){ const d = document.createElement("span"); if (i < state.cycle) d.classList.add("done"); dots.appendChild(d); }
+  const cur = Math.round(state.duration/60);
+  $$("#presets .chip").forEach(c => c.classList.toggle("active", state.mode==="focus" && c.dataset.min == cur));
+}
+
+function setMode(mode, minutes){
+  if (state.running) pause();
+  commitFocus(false);
+  state.mode = mode;
+  const min = minutes ?? (mode === "focus" ? (state.override ?? settings.focus) : settings[mode]);
+  state.duration = state.remaining = Math.round(min*60);
+  render();
+}
+
+function tick(){
+  if (!state.running) return;
+  state.remaining = (state.endAt - Date.now())/1000;
+  if (state.remaining <= 0){ state.remaining = 0; complete(); return; }
+  render(); updateLiveStats();
+}
+let tickId = null;
+function start(){
+  if (state.running) return;
+  if (state.remaining <= 0) state.remaining = state.duration;
+  state.running = true; state.endAt = Date.now() + state.remaining*1000; state.startedAt = Date.now();
+  clearInterval(tickId); tickId = setInterval(tick, 250);
+  if (!settings.muted) Sound.enable();
+  render(); scheduleZen();
+}
+function pause(){
+  if (!state.running) return;
+  state.remaining = (state.endAt - Date.now())/1000;
+  if (state.mode === "focus") state.elapsedFocus += (Date.now() - state.startedAt)/1000;
+  state.running = false; clearInterval(tickId);
+  render(); exitZen();
+}
+// record focus time; completed=true means full session done
+function commitFocus(completed){
+  if (state.mode !== "focus") { state.elapsedFocus = 0; return; }
+  let sec = state.elapsedFocus;
+  if (state.running) sec += (Date.now() - state.startedAt)/1000;
+  sec = Math.min(sec, state.duration);
+  if (completed) sec = state.duration; // timer ended exactly
+  state.elapsedFocus = 0;
+  if (sec < 60) return;
+  const k = dayKey();
+  log[k] = log[k] || { sec:0, sessions:[] };
+  log[k].sec += Math.round(sec);
+  log[k].sessions.push({ t: Date.now(), sec: Math.round(sec), task: $("#task").value.trim(), done: completed });
+  saveLog(); updateStats();
+}
+function complete(){
+  state.running = false; clearInterval(tickId);
+  const wasFocus = state.mode === "focus";
+  commitFocus(true);
+  if (settings.chime) Sound.chime();
+  exitZen();
+  let next;
+  if (wasFocus){
+    state.cycle++;
+    next = state.cycle >= settings.interval ? "long" : "short";
+    notify("Harika iş! 🎉", next === "long" ? "Uzun bir molayı hak ettin." : "Kısa bir mola ver, nefes al.");
+    toast(next === "long" ? "Seans tamamlandı · Uzun mola zamanı" : "Seans tamamlandı · Kısa mola zamanı");
+  } else {
+    if (state.mode === "long") state.cycle = 0;
+    next = "focus";
+    notify("Mola bitti", "Odaklanmaya geri dönme zamanı.");
+    toast("Mola bitti · Tekrar odaklan");
+  }
+  setMode(next);
+  if ((next === "focus" && settings.autoFocus) || (next !== "focus" && settings.autoBreak)) setTimeout(start, 1200);
+}
+function reset(){
+  pause(); commitFocus(false);
+  state.remaining = state.duration; render();
+}
+function skip(){
+  const wasRunning = state.running; pause();
+  if (state.mode === "focus"){ commitFocus(false); state.cycle++; setMode(state.cycle >= settings.interval ? "long" : "short"); }
+  else { if (state.mode === "long") state.cycle = 0; setMode("focus"); }
+  if (wasRunning && settings.autoBreak) {/* stay paused for explicit control */}
+}
+function toggle(){ state.running ? pause() : start(); }
+
+/* Zen mode */
+let zenTimer = null;
+function scheduleZen(){
+  clearTimeout(zenTimer);
+  document.body.classList.remove("zen");
+  if (state.running && settings.zen && !document.querySelector(".sheet.open") && document.activeElement !== $("#task"))
+    zenTimer = setTimeout(() => document.body.classList.add("zen"), 3500);
+}
+function exitZen(){ clearTimeout(zenTimer); document.body.classList.remove("zen"); }
+["mousemove","touchstart","keydown"].forEach(e => addEventListener(e, () => { if (state.running) scheduleZen(); }, {passive:true}));
+
+/* Notifications & toast */
+function notify(title, body){
+  if (settings.notify && "Notification" in window && Notification.permission === "granted" && document.hidden){
+    try{ new Notification(title, { body }); }catch{}
+  }
+}
+let toastT;
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800); }
+
+/* ============ Stats ============ */
+const DAY_NAMES = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"];
+function weekStart(offset = 0){
+  const d = new Date(); d.setHours(0,0,0,0);
+  const dow = (d.getDay()+6)%7; d.setDate(d.getDate() - dow + offset*7); return d;
+}
+function liveExtra(){ // seconds of the running focus not yet committed
+  if (state.mode !== "focus") return 0;
+  return state.elapsedFocus + (state.running ? (Date.now() - state.startedAt)/1000 : 0);
+}
+const minsOf = k => (log[k]?.sec || 0) / 60;
+const fmtMin = m => { m = Math.round(m); if (m < 60) return `${m} dk`; const h = Math.floor(m/60), r = m%60; return r ? `${h} sa ${r} dk` : `${h} sa`; };
+
+function streak(){
+  let n = 0; const d = new Date();
+  if (!log[dayKey(d)]?.sec) d.setDate(d.getDate()-1); // today not yet counted is fine
+  while (log[dayKey(d)]?.sec >= 60){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+
+let weekOffset = 0;
+function updateLiveStats(){
+  const today = minsOf(dayKey()) + liveExtra()/60;
+  $("#todayMin").textContent = fmtMin(today);
+  $("#miniGoal").style.width = Math.min(100, today/settings.goal*100) + "%";
+}
+function updateStats(){
+  updateLiveStats();
+  const tk = dayKey(), today = minsOf(tk);
+  $("#sToday").innerHTML = `${Math.round(today)}<small>dk</small>`;
+  let week = 0; const ws = weekStart(0);
+  for (let i=0;i<7;i++){ const d = new Date(ws); d.setDate(ws.getDate()+i); week += minsOf(dayKey(d)); }
+  $("#sWeek").innerHTML = week >= 60 ? `${(week/60).toFixed(1).replace(".",",")}<small>sa</small>` : `${Math.round(week)}<small>dk</small>`;
+  $("#sSessions").textContent = (log[tk]?.sessions || []).filter(s => s.done).length;
+  $("#sStreak").innerHTML = `${streak()}<small>gün</small>`;
+  $("#goalText").textContent = `${Math.round(today)} / ${settings.goal} dk`;
+  $("#goalBar").style.width = Math.min(100, today/settings.goal*100) + "%";
+
+  const ul = $("#history"), sess = (log[tk]?.sessions || []).slice().reverse();
+  $("#histCount").textContent = sess.length ? `${sess.length} seans` : "";
+  ul.innerHTML = sess.length ? "" : '<li class="empty" style="border:none;justify-content:center">Henüz seans yok — ilk odağını başlat.</li>';
+  sess.forEach(s => {
+    const li = document.createElement("li");
+    const time = new Date(s.t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+    const name = document.createElement("span"); name.textContent = `${time} · ${s.task || "Odak"}${s.done ? "" : " (yarım)"}`;
+    const b = document.createElement("b"); b.textContent = fmtMin(s.sec/60);
+    li.append(name, b); ul.appendChild(li);
+  });
+  drawChart();
+}
+
+function drawChart(){
+  const box = $("#chart"), tip = $("#tip");
+  box.querySelector("svg")?.remove();
+  const ws = weekStart(weekOffset), tk = dayKey();
+  const days = [...Array(7)].map((_, i) => { const d = new Date(ws); d.setDate(ws.getDate()+i); const k = dayKey(d); return { k, d, m: minsOf(k), today: k === tk }; });
+  $("#chartTitle").textContent = weekOffset === 0 ? "Bu hafta odaklanma" : "Geçen hafta odaklanma";
+
+  const VW = 360, VH = 190, pl = 30, pr = 6, pt = 18, pb = 26, iw = VW-pl-pr, ih = VH-pt-pb;
+  const maxM = Math.max(settings.goal, ...days.map(d => d.m), 30);
+  const nice = Math.ceil(maxM/30)*30;
+  const y = v => pt + ih - (v/nice)*ih;
+  const bw = iw/7, barW = Math.min(26, bw*0.5);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+  svg.setAttribute("role","img"); svg.setAttribute("aria-label","Günlük odaklanma süresi, dakika");
+  const el = (n, a, p = svg) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+
+  // grid (recessive)
+  [0, nice/2, nice].forEach(v => {
+    el("line", { x1:pl, x2:VW-pr, y1:y(v), y2:y(v), stroke:"rgba(255,255,255,.08)", "stroke-width":1 });
+    const t = el("text", { x:pl-6, y:y(v)+3.5, "text-anchor":"end", "font-size":10, fill:"rgba(245,247,251,.45)" }); t.textContent = v >= 60 ? (v/60)+" sa" : v;
+  });
+  // goal line
+  el("line", { x1:pl, x2:VW-pr, y1:y(settings.goal), y2:y(settings.goal), stroke:"rgba(255,255,255,.35)", "stroke-width":1, "stroke-dasharray":"3 4" });
+  const gt = el("text", { x:VW-pr, y:y(settings.goal)-5, "text-anchor":"end", "font-size":10, fill:"rgba(245,247,251,.6)" }); gt.textContent = "Hedef";
+
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  days.forEach((d, i) => {
+    const cx = pl + bw*i + bw/2, h = Math.max(0, ih - (y(d.m) - pt)), r = Math.min(4, h);
+    const x0 = cx - barW/2, yb = pt+ih, yt = yb - h;
+    if (h > 0){
+      el("path", { d:`M${x0},${yb} V${yt+r} Q${x0},${yt} ${x0+r},${yt} H${x0+barW-r} Q${x0+barW},${yt} ${x0+barW},${yt+r} V${yb} Z`,
+        fill: accent, opacity: d.today || weekOffset !== 0 ? 1 : 0.6 });
+    }
+    if (d.today && d.m >= 1){ const t = el("text", { x:cx, y:yt-6, "text-anchor":"middle", "font-size":11, fill:"#f5f7fb", "font-weight":500 }); t.textContent = Math.round(d.m); }
+    const lbl = el("text", { x:cx, y:VH-8, "text-anchor":"middle", "font-size":11, fill: d.today ? "#f5f7fb" : "rgba(245,247,251,.5)", "font-weight": d.today ? 600 : 400 });
+    lbl.textContent = DAY_NAMES[i];
+    // hit target larger than mark
+    const hit = el("rect", { x:pl+bw*i, y:pt, width:bw, height:ih, fill:"transparent", style:"cursor:default" });
+    const show = () => {
+      const rect = svg.getBoundingClientRect(), sx = rect.width/VW;
+      tip.innerHTML = `${d.d.toLocaleDateString("tr-TR",{weekday:"long", day:"numeric", month:"short"})}<br><b>${fmtMin(d.m)}</b> · ${(log[d.k]?.sessions||[]).length} seans`;
+      tip.style.left = (cx*sx) + "px"; tip.style.top = (Math.min(yt, pt+ih-4)*sx - 8) + "px"; tip.style.opacity = 1;
+    };
+    hit.addEventListener("mouseenter", show); hit.addEventListener("touchstart", show, {passive:true});
+    hit.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+  box.insertBefore(svg, tip);
+  $("#chartTable").innerHTML = "<tr><th>Gün</th><th>Dakika</th></tr>" + days.map((d,i) => `<tr><td>${DAY_NAMES[i]}</td><td>${Math.round(d.m)}</td></tr>`).join("");
+}
+
+/* ============ Sheets & UI wiring ============ */
+function openSheet(id){
+  $$(".sheet").forEach(s => s.classList.toggle("open", s.id === id));
+  $("#overlay").classList.add("open"); exitZen();
+  if (id === "sheetStats") updateStats();
+}
+function closeSheets(){ $$(".sheet").forEach(s => s.classList.remove("open")); $("#overlay").classList.remove("open"); closeModal(); if (state.running) scheduleZen(); }
+$("#overlay").onclick = closeSheets;
+$$("[data-close]").forEach(b => b.onclick = closeSheets);
+$("#btnStats").onclick = () => openSheet("sheetStats");
+$("#todayPill").onclick = () => openSheet("sheetStats");
+$("#btnSettings").onclick = () => openSheet("sheetSettings");
+$("#btnScenes").onclick = () => openSheet("sheetScenes");
+$("#btnFull").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(()=>{});
+
+$("#btnPlay").onclick = toggle;
+$("#btnReset").onclick = reset;
+$("#btnSkip").onclick = skip;
+$$(".mode").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("#btnMute").onclick = toggleMute;
+$("#volume").value = settings.volume;
+$("#volume").oninput = e => { settings.volume = +e.target.value; if (settings.muted){ settings.muted = false; renderMute(); Sound.enable(); } Sound.apply(); saveSettings(); };
+
+$("#weekSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; weekOffset = +b.dataset.w; $$("#weekSeg button").forEach(x => x.classList.toggle("active", x === b)); drawChart(); };
+
+// Presets: quick start
+$("#presets").onclick = e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  if (c.dataset.min === "custom"){ openModal(); return; }
+  quickStart(+c.dataset.min);
+};
+function quickStart(min){
+  state.override = min; setMode("focus", min); start();
+  toast(`${min} dakikalık odak başladı`);
+}
+function openModal(){ $("#customModal").classList.add("open"); $("#overlay").classList.add("open"); setTimeout(() => $("#customInput").select(), 50); }
+function closeModal(){ $("#customModal").classList.remove("open"); if (!document.querySelector(".sheet.open")) $("#overlay").classList.remove("open"); }
+$("#customCancel").onclick = closeModal;
+$("#customOk").onclick = () => { const v = Math.max(1, Math.min(240, parseInt($("#customInput").value)||25)); closeModal(); quickStart(v); };
+$("#customInput").onkeydown = e => { if (e.key === "Enter") $("#customOk").click(); if (e.key === "Escape") closeModal(); };
+
+// Task persistence
+$("#task").value = LS.get("task", "");
+$("#task").oninput = e => LS.set("task", e.target.value);
+$("#task").onkeydown = e => { if (e.key === "Enter"){ e.target.blur(); if (!state.running) start(); } };
+
+// Steppers
+$$(".stepper").forEach(st => {
+  const k = st.dataset.key, step = +st.dataset.step, min = +st.dataset.min, max = +st.dataset.max, unit = st.dataset.unit;
+  st.innerHTML = `<button aria-label="Azalt">−</button><output></output><button aria-label="Artır">+</button>`;
+  const out = st.querySelector("output"), show = () => out.textContent = `${settings[k]} ${unit}`;
+  const change = d => {
+    settings[k] = Math.max(min, Math.min(max, settings[k] + d)); saveSettings(); show();
+    if (k === "focus") state.override = null;
+    if (!state.running && ((k === "focus" && state.mode === "focus") || k === state.mode)) setMode(state.mode);
+    if (k === "goal") updateStats();
+    render();
+  };
+  const [minus, plus] = st.querySelectorAll("button");
+  minus.onclick = () => change(-step); plus.onclick = () => change(step); show();
+});
+// Toggles
+$$("[data-toggle]").forEach(sw => {
+  const k = sw.dataset.toggle; sw.classList.toggle("on", !!settings[k]);
+  sw.onclick = async () => {
+    settings[k] = !settings[k];
+    if (k === "notify" && settings[k] && "Notification" in window && Notification.permission !== "granted"){
+      const p = await Notification.requestPermission(); if (p !== "granted"){ settings[k] = false; toast("Bildirim izni verilmedi"); }
+    }
+    sw.classList.toggle("on", !!settings[k]); saveSettings();
+  };
+});
+$("#btnClear").onclick = () => { if (confirm("Tüm odak geçmişin silinecek. Emin misin?")){ log = {}; saveLog(); updateStats(); toast("İstatistikler silindi"); } };
+
+// Scene list
+const list = $("#sceneList");
+Object.entries(SCENES).forEach(([id, s]) => {
+  const b = document.createElement("button"); b.className = "scene-card"; b.dataset.id = id; b.style.background = s.sky;
+  b.innerHTML = `<span class="lbl">${s.name}<small>${s.sub}</small></span>`;
+  b.onclick = () => { if (id !== sceneId) applyScene(id); };
+  list.appendChild(b);
+});
+
+// Keyboard
+addEventListener("keydown", e => {
+  if (e.target.matches("input") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.code === "Space"){ e.preventDefault(); toggle(); }
+  else if (k === "r") reset();
+  else if (k === "s") skip();
+  else if (k === "f") $("#btnFull").click();
+  else if (k === "m") toggleMute();
+  else if (k === "e") openSheet("sheetScenes");
+  else if (k === "i") openSheet("sheetStats");
+  else if (k === "escape") closeSheets();
+});
+
+// Save partial session if the page is closed mid-focus
+addEventListener("pagehide", () => { if (state.mode === "focus" && (state.running || state.elapsedFocus)) commitFocus(false); });
+// Refresh "today" at midnight / when returning
+document.addEventListener("visibilitychange", () => { if (!document.hidden){ tick(); updateStats(); } });
+
+/* ============ Init ============ */
+addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(resize, 120); });
+W = innerWidth; H = innerHeight;
+applyScene(sceneId, false);
+resize();
+setMode("focus");
+renderMute();
+updateStats();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
