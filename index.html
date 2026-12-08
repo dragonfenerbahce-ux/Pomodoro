@@ -13,11 +13,12 @@
   --serif:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;
   --sans:"Source Sans 3",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --text:#f4f6fa; --text-2:rgba(244,246,250,.74); --text-3:rgba(244,246,250,.5);
-  --glass:rgba(58,64,78,.46);
+  --glass:rgba(38,44,58,.38);
   --edge:rgba(255,255,255,.16); --edge-2:rgba(255,255,255,.09);
   --blue:#3ba7ea;
   --ease:cubic-bezier(.22,.8,.18,1);
-  --blur:saturate(150%) blur(28px);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --blur:saturate(185%) blur(24px) brightness(1.04);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#0b0e14}
@@ -47,11 +48,25 @@ body.card-open #shade{opacity:1}
 body.inspect #shade{opacity:0}
 
 /* ===== Common glass ===== */
-.glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
-body.clearglass .glass{background:rgba(40,46,58,.2)}
-.round{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;transition:transform .25s var(--ease),background .2s}
-.round:hover{background:rgba(90,98,116,.55)}
-.round:active{transform:scale(.93)}
+/* Liquid Glass: translucent body, bright specular rim, inner light, pointer highlight */
+.glass{position:relative;isolation:isolate;
+  background:linear-gradient(155deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.05) 38%,rgba(255,255,255,.02) 62%,rgba(255,255,255,.09) 100%),var(--glass);
+  border:1px solid rgba(255,255,255,.1);
+  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(255,255,255,.1),inset 0 22px 34px -26px rgba(255,255,255,.4),
+    inset 0 -18px 30px -24px rgba(255,255,255,.18),0 18px 50px -12px rgba(0,0,0,.35)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;z-index:-1;
+  background:linear-gradient(140deg,rgba(255,255,255,.8),rgba(255,255,255,.12) 24%,rgba(255,255,255,0) 48%,rgba(255,255,255,.1) 72%,rgba(255,255,255,.55));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .4s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+.glass.lit::after{opacity:1}
+.panel.glass::before,.panel.glass::after{display:none}
+body.clearglass{--glass:rgba(30,36,48,.06);--blur:saturate(190%) blur(10px) brightness(1.06)}
+.round{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;transition:transform .45s var(--spring),background .2s}
+.round:hover{background-color:rgba(255,255,255,.08);transform:scale(1.05)}
+.round:active{transform:scale(.88)}
 .round svg{width:26px;height:26px}
 
 /* ===== Clock (top-left) ===== */
@@ -81,17 +96,16 @@ body.inspect #mini, body.library #mini, body.custom-open #mini{opacity:0;pointer
 #dial.dragging{cursor:grabbing}
 .dial-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
 .dial-label{font-family:var(--serif);font-size:30px;font-weight:500;letter-spacing:.01em}
-.dial-value{display:flex;align-items:baseline;gap:6px;margin-top:2px}
 .dial-num{font-size:clamp(56px,11vw,84px);font-weight:400;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .dial-unit{font-family:var(--serif);font-style:italic;font-size:30px}
 .dial-sub{font-family:var(--serif);font-style:italic;font-size:18px;color:var(--text-2);margin-top:8px;min-height:22px}
 .card-actions{display:flex;align-items:center;gap:12px;margin:4px 0 10px;flex:none}
-.pill{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 24px;border-radius:999px;background:rgba(255,255,255,.12);
-  border:1px solid var(--edge);font-size:18px;font-weight:500;transition:background .2s, transform .2s var(--ease);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 24px;border-radius:999px;background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.07));
+  border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);font-size:18px;font-weight:500;transition:background .2s, transform .45s var(--spring);white-space:nowrap}
 .pill:hover{background:rgba(255,255,255,.18)}
-.pill:active{transform:scale(.96)}
+.pill:active{transform:scale(.92)}
 .pill svg{width:20px;height:20px}
-.pill.primary{background:rgba(255,255,255,.92);color:#151a22;border-color:transparent}
+.pill.primary{background:linear-gradient(180deg,#fff,rgba(255,255,255,.84));color:#151a22;border-color:transparent;box-shadow:0 6px 24px rgba(255,255,255,.22),inset 0 -2px 4px rgba(0,0,0,.08)}
 .pill.primary:hover{background:#fff}
 .info-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--text-2)}
 .info-btn svg{width:26px;height:26px}
@@ -129,20 +143,24 @@ body.idle{cursor:none}
 /* ===== Side panels ===== */
 .panel{position:fixed;z-index:7;top:4vh;right:100px;bottom:4vh;width:min(560px,calc(100vw - 130px));border-radius:36px;
   padding:26px 26px 30px;transform:translateX(calc(100% + 140px));transition:transform .6s var(--ease);overflow:auto;
-  background:rgba(120,110,130,.28)}
+  --glass:rgba(110,104,128,.2)}
 .panel::-webkit-scrollbar{width:0}
 .panel.open{transform:none}
 .panel h2{text-align:center;font-size:26px;font-weight:600;margin-bottom:22px}
 .panel h4{font-size:18px;font-weight:500;color:var(--text-2);margin:18px 0 10px 4px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.tile{position:relative;min-height:122px;border-radius:22px;padding:16px 16px 14px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;
-  background:rgba(70,60,80,.42);border:1px solid var(--edge-2);transition:background .3s, box-shadow .3s, transform .2s var(--ease)}
-button.tile:hover{transform:translateY(-1px)}
+.tile{position:relative;min-height:122px;border-radius:24px;padding:16px 16px 14px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;
+  background:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -10px 24px -18px rgba(255,255,255,.25);
+  transition:background .3s, box-shadow .3s, transform .45s var(--spring)}
+button.tile:hover{transform:translateY(-2px)}
+button.tile:active{transform:scale(.95)}
 .tile .ic{position:absolute;top:14px;left:16px;width:30px;height:30px}
 .tile .tt{font-size:17px;font-weight:600;line-height:1.2}
 .tile .sv{font-size:15px;color:var(--text-2);display:flex;align-items:center;gap:4px}
 .tile .sv svg{width:12px;height:12px}
-.tile.on{background:linear-gradient(160deg,#4cb2ef,#2a8bd0);border-color:rgba(160,215,255,.55);box-shadow:0 0 26px rgba(59,167,234,.45), inset 0 1px 0 rgba(255,255,255,.35)}
+.tile.on{background:radial-gradient(120% 90% at 20% 0%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),linear-gradient(160deg,#52b8f3,#2384cc);border-color:rgba(170,220,255,.6);
+  box-shadow:0 0 30px rgba(59,167,234,.5),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -12px 24px -14px rgba(0,40,90,.45)}
 .tile.on .sv{color:rgba(255,255,255,.88)}
 .tile.wide{grid-column:span 2}
 .tile input[type=range]{margin-top:10px}
@@ -157,11 +175,12 @@ input[type=range]::-moz-range-thumb{width:44px;height:28px;border:0;border-radiu
 
 /* stats */
 .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.stat{border-radius:22px;padding:16px 18px;background:rgba(70,60,80,.42);border:1px solid var(--edge-2)}
+.stat,.box{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 60%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.stat{border-radius:22px;padding:16px 18px}
 .stat .k{font-size:14px;color:var(--text-2)}
 .stat .v{font-family:var(--serif);font-size:40px;font-weight:500;line-height:1.1;margin-top:4px}
 .stat .v small{font-family:var(--sans);font-size:15px;color:var(--text-2);margin-left:4px;font-weight:400}
-.box{border-radius:22px;padding:18px;background:rgba(70,60,80,.42);border:1px solid var(--edge-2);margin-top:14px}
+.box{border-radius:22px;padding:18px;margin-top:14px}
 .box-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px}
 .box-head b{font-weight:600;font-size:16px}
 .box-head span{font-size:13px;color:var(--text-2)}
@@ -187,7 +206,7 @@ input[type=range]::-moz-range-thumb{width:44px;height:28px;border:0;border-radiu
 #custom h2{font-family:var(--serif);font-weight:500;font-size:34px;text-align:center;margin:0 0 6px}
 .cbody{overflow:auto;padding:4px 18px 26px}
 .cbody::-webkit-scrollbar{width:0}
-.group{border-radius:24px;background:rgba(255,255,255,.07);border:1px solid var(--edge-2);padding:4px 18px;margin-top:14px}
+.group{border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.22);padding:4px 18px;margin-top:14px}
 .row{display:flex;align-items:center;gap:14px;min-height:62px;border-bottom:1px solid rgba(255,255,255,.09)}
 .row:last-child{border-bottom:0}
 .row > svg{width:28px;height:28px;flex:none;color:var(--text-2)}
@@ -199,10 +218,12 @@ input[type=range]::-moz-range-thumb{width:44px;height:28px;border:0;border-radiu
 .stepper button{width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;display:grid;place-items:center}
 .stepper button:hover{background:rgba(255,255,255,.14)}
 .stepper output{min-width:96px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
-.switch{position:relative;width:64px;height:36px;border-radius:36px;background:rgba(255,255,255,.2);transition:background .25s;flex:none}
-.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .3s var(--ease);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.switch{position:relative;width:64px;height:36px;border-radius:36px;background:rgba(255,255,255,.2);box-shadow:inset 0 1px 3px rgba(0,0,0,.25);transition:background .25s;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .45s var(--spring), width .2s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.switch:active::after{width:34px}
 .switch.on{background:var(--blue)}
 .switch.on::after{transform:translateX(28px)}
+.switch.on:active::after{transform:translateX(22px)}
 .vol-row{display:flex;align-items:center;gap:14px;width:100%}
 .vol-row > svg{width:24px;height:24px;color:var(--text-2);flex:none}
 .circ-btn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
@@ -253,6 +274,9 @@ input[type=range]::-moz-range-thumb{width:44px;height:28px;border:0;border-radiu
 .detail .bigc{flex:none;width:min(42vw,64vh);aspect-ratio:1;border-radius:50%;background-size:cover;background-position:center;
   border:3px solid rgba(255,255,255,.92);box-shadow:0 0 30px rgba(170,190,255,.55),0 30px 80px rgba(0,0,0,.45);transform:scale(.92);transition:transform .6s var(--ease)}
 .detail.open .bigc{transform:none}
+.detail .bigc{position:relative;overflow:hidden}
+.bigc video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s}
+.bigc video.on{opacity:1}
 .detail .meta{flex:1;min-width:0}
 .detail h2{font-family:var(--serif);font-size:clamp(40px,5.4vw,78px);font-weight:500;line-height:1.02}
 .detail .loc{font-family:var(--serif);font-style:italic;font-size:30px;color:var(--text-2);margin-top:10px}
@@ -295,8 +319,95 @@ body.library #player{transform:translate(-50%,0)}
 #infoPop b{color:#fff;font-weight:600}
 #infoPop kbd{font-family:inherit;font-size:12px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.12)}
 
+/* ===== Video layer ===== */
+.layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s ease}
+.layer.vid video{opacity:1}
+
+/* ===== Dial value (tappable) & task ===== */
+.dial-value{pointer-events:auto;display:flex;align-items:baseline;justify-content:center;gap:6px;margin-top:2px;padding:2px 14px;border-radius:22px;transition:background .2s, transform .45s var(--spring)}
+.dial-value:hover{background:rgba(255,255,255,.07)}
+.dial-value:active{transform:scale(.95)}
+.dial-value.long .dial-num{font-size:clamp(44px,8.4vw,64px)}
+.dial-value.long .dial-unit{font-size:24px;margin-right:6px}
+.task{display:flex;align-items:center;gap:10px;width:min(380px,calc(100% - 48px));height:44px;padding:0 16px;margin:0 0 12px;border-radius:999px;flex:none;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 2px rgba(0,0,0,.18);transition:background .2s, border-color .2s}
+.task:focus-within{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.task svg{width:18px;height:18px;flex:none;color:var(--text-2)}
+.task input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:16px;user-select:text}
+.task input::placeholder{color:var(--text-3)}
+/* breathing glow during breaks */
+.dial-wrap::before{content:"";position:absolute;left:50%;top:50%;width:min(300px,56vw,37vh);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.7);opacity:0;pointer-events:none;
+  background:radial-gradient(circle,rgba(170,215,255,.32),rgba(170,215,255,0) 68%);transition:opacity 1s}
+.dial-wrap.breathe::before{opacity:1;animation:breathe 8s ease-in-out infinite;animation-delay:var(--bd,0s)}
+@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(.7)}50%{transform:translate(-50%,-50%) scale(1.12)}}
+
+/* ===== Sheets (picker & duration) ===== */
+#sheetShade{position:fixed;inset:0;z-index:13;background:rgba(4,8,14,.35);opacity:0;pointer-events:none;transition:opacity .4s}
+body.sheet-open #sheetShade{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:14;left:50%;bottom:max(16px,env(safe-area-inset-bottom));width:min(480px,calc(100vw - 20px));max-height:calc(100vh - 40px);overflow:auto;
+  border-radius:34px;padding:0 20px 22px;transform:translate(-50%,calc(100% + 40px));transition:transform .55s var(--ease);--glass:rgba(30,35,48,.74)}
+body.inspect .sheet{left:auto;right:110px;transform:translateY(calc(100% + 40px))}
+body.inspect .sheet.open{transform:none}
+.sheet::-webkit-scrollbar{width:0}
+.sheet.open{transform:translate(-50%,0)}
+.sheet .grab-hit{display:flex;justify-content:center}
+.sheet h3{font-family:var(--serif);font-weight:500;font-size:32px;text-align:center}
+.sheet-note{text-align:center;color:var(--text-2);font-size:15px;margin:4px 0 14px}
+.pk-list{border-radius:22px;overflow:hidden;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.pk-list button{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:10px 18px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);transition:background .2s}
+.pk-list button:last-child{border-bottom:0}
+.pk-list button:hover{background:rgba(255,255,255,.07)}
+.pk-list .sw{width:30px;height:30px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.3);background-size:cover;background-position:center;position:relative;overflow:hidden}
+.pk-list .sw i{position:absolute;inset:0;background:#000}
+.pk-list .tx{flex:1;min-width:0}
+.pk-list .tx b{display:block;font-weight:500;font-size:17px}
+.pk-list .tx small{display:block;color:var(--text-2);font-size:13.5px;margin-top:1px}
+.pk-list .ck{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.3);transition:all .3s var(--spring)}
+.pk-list button.sel .ck{background:var(--blue);border-color:transparent;box-shadow:0 0 14px rgba(59,167,234,.7)}
+.pk-list .ck svg{width:14px;height:14px;opacity:0;transform:scale(.4);transition:all .35s var(--spring)}
+.pk-list button.sel .ck svg{opacity:1;transform:none}
+.pk-list.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 8px}
+.pk-list.grid button{flex-direction:column;gap:6px;min-height:0;padding:8px 2px;border:0;border-radius:16px;text-align:center;position:relative}
+.pk-list.grid .sw{width:46px;height:46px}
+.pk-list.grid button.sel .sw{box-shadow:0 0 0 2.5px #fff,0 0 16px rgba(255,255,255,.5)}
+.pk-list.grid .tx b{font-size:14px}
+.pk-list.grid .tx small,.pk-list.grid .ck{display:none}
+.pk-range{display:none;align-items:center;gap:14px;margin:0 4px 16px}
+.pk-range.show{display:flex}
+.pk-range output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
+.chips button{height:36px;padding:0 15px;border-radius:999px;font-size:15px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);transition:all .3s var(--spring)}
+.chips button:hover{background:rgba(255,255,255,.16)}
+.chips button.sel{background:#fff;color:#151a22}
+.wheels{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:220px;margin:0 auto;
+  -webkit-mask:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel-band{position:absolute;left:8%;right:8%;top:50%;height:46px;transform:translateY(-50%);border-radius:14px;background:rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);pointer-events:none}
+.wheel{position:relative;width:96px;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;outline:none;touch-action:pan-y;overscroll-behavior:contain}
+.wheel::-webkit-scrollbar{display:none}
+.wheel div{height:46px;line-height:46px;text-align:right;padding-right:10px;font-size:28px;font-variant-numeric:tabular-nums;scroll-snap-align:center;color:rgba(255,255,255,.45);transition:color .15s,transform .15s}
+.wheel div.c{color:#fff;font-weight:500}
+.wheel .pad{height:87px;scroll-snap-align:none}
+.wl{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--text-2);width:34px}
+.du-sum{text-align:center;font-family:var(--serif);font-style:italic;font-size:20px;color:var(--text-2);margin:8px 0 14px;min-height:26px}
+.du-actions{display:flex;gap:10px;justify-content:center}
+.du-actions .pill{flex:1;justify-content:center;max-width:200px}
+.stepper output{cursor:pointer;border-radius:14px;padding:4px 0}
+.stepper output:hover{background:rgba(255,255,255,.08)}
+.panel h4 small{font-size:13px;font-weight:400;color:var(--text-3);margin-left:8px}
+
+/* mixer tiles */
+.mix{cursor:pointer}
+.mix input[type=range]{display:none}
+.mix.on input[type=range]{display:block}
+.mix:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
 /* ===== Responsive ===== */
 @media (max-width:860px){
+  body.inspect .sheet{left:50%;right:auto;transform:translate(-50%,calc(100% + 40px))}
+  body.inspect .sheet.open{transform:translate(-50%,0)}
+  .task{height:40px;margin-bottom:8px}
+  .wheel{width:84px}
   body.inspect #stage{transform:translateY(-29vh) scale(.4)}
   .panel{right:12px;left:12px;width:auto;top:auto;height:60vh;bottom:92px;transform:translateY(calc(100% + 120px));padding:22px 16px}
   .tiles{grid-template-columns:repeat(2,1fr);gap:10px}
@@ -337,8 +448,8 @@ body.library #player{transform:translate(-50%,0)}
 
 <div id="backdrop"></div>
 <div id="stage">
-  <div class="layer" id="layerA"><img alt=""></div>
-  <div class="layer" id="layerB"><img alt=""></div>
+  <div class="layer" id="layerA"><img alt=""><video muted loop playsinline preload="auto" aria-hidden="true"></video></div>
+  <div class="layer" id="layerB"><img alt=""><video muted loop playsinline preload="auto" aria-hidden="true"></video></div>
   <canvas id="fx"></canvas>
   <div id="dim"></div>
 </div>
@@ -359,10 +470,11 @@ body.library #player{transform:translate(-50%,0)}
     <canvas id="dial" aria-label="Süre kadranı: ucunu sürükleyerek ayarla"></canvas>
     <div class="dial-center">
       <div class="dial-label" id="dLabel">Pomodoro</div>
-      <div class="dial-value"><span class="dial-num" id="dNum">25</span><span class="dial-unit" id="dUnit">dk</span></div>
+      <button class="dial-value" id="dVal" aria-label="Süreyi seç"></button>
       <div class="dial-sub" id="dSub"></div>
     </div>
   </div>
+  <label class="task"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><input id="task" maxlength="60" placeholder="Bu seansta neye odaklanıyorsun?" autocomplete="off" enterkeyhint="done"></label>
   <div class="card-actions">
     <button class="pill primary" id="startBtn"></button>
     <button class="pill" id="customBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h10M3 10h10M3 14h6"/><path d="M17 17.5V5l4 1.5"/><circle cx="15" cy="17.5" r="2.2" fill="currentColor"/></svg>Özelleştir</button>
@@ -424,6 +536,8 @@ body.library #player{transform:translate(-50%,0)}
     <div class="tile wide" data-t="volume"><svg class="ic" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12v6h5l6 5V7l-6 5z" fill="currentColor"/><path d="M20 11a5 5 0 0 1 0 8M23 8a9 9 0 0 1 0 14"/></svg>
       <span class="tt">Ses Seviyesi</span><span class="sv" id="volTxt"></span><input type="range" id="vol" min="0" max="100" aria-label="Ses seviyesi"></div>
   </div>
+  <h4>Ses Karışımı <small>Manzaranın üstüne katman ekle</small></h4>
+  <div class="tiles" id="mixer"></div>
   <h4>Uyarılar</h4>
   <div class="tiles">
     <button class="tile" data-t="chime"><svg class="ic" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8 20V13a7 7 0 0 1 14 0v7l2 3H6z"/><path d="M12.5 25.5a2.6 2.6 0 0 0 5 0"/></svg><span class="tt">Sesli Uyarılar</span><span class="sv" data-v></span></button>
@@ -476,14 +590,14 @@ body.library #player{transform:translate(-50%,0)}
 
     <div class="gt">ODAK</div>
     <div class="group">
-      <div class="row"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="8" width="21" height="15" rx="3"/><path d="M10 8V5.5h8V8M3.5 14h21"/></svg><span class="lbl">Odak Süresi</span><div class="stepper" data-k="work" data-step="5" data-min="5" data-max="180" data-u="dakika"></div></div>
+      <div class="row"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="8" width="21" height="15" rx="3"/><path d="M10 8V5.5h8V8M3.5 14h21"/></svg><span class="lbl">Odak Süresi</span><div class="stepper" data-k="work" data-step="5" data-min="1" data-max="6000" data-u="dur"></div></div>
       <div class="row" style="flex-wrap:wrap"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="21" height="18" rx="3"/><circle cx="10" cy="11" r="2"/><path d="M4 21l7-6 4 3 4-4 5 5"/></svg><span class="lbl">Odak Ortamı</span><div class="env-pick" data-env="workScene"></div></div>
     </div>
 
     <div class="gt">MOLA</div>
     <div class="group">
-      <div class="row"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11h15v6a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6zM20 13h1.5a3 3 0 0 1 0 6H20M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg><span class="lbl">Mola Süresi</span><div class="stepper" data-k="rest" data-step="1" data-min="1" data-max="60" data-u="dakika"></div></div>
-      <div class="row"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 20c3-1 5-6 11-6s8 5 11 6M3 24h22"/><circle cx="14" cy="8" r="3"/></svg><span class="lbl">Uzun Mola</span><div class="stepper" data-k="longRest" data-step="5" data-min="0" data-max="60" data-u="dakika"></div></div>
+      <div class="row"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11h15v6a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6zM20 13h1.5a3 3 0 0 1 0 6H20M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/></svg><span class="lbl">Mola Süresi</span><div class="stepper" data-k="rest" data-step="1" data-min="1" data-max="6000" data-u="dur"></div></div>
+      <div class="row"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 20c3-1 5-6 11-6s8 5 11 6M3 24h22"/><circle cx="14" cy="8" r="3"/></svg><span class="lbl">Uzun Mola</span><div class="stepper" data-k="longRest" data-step="5" data-min="0" data-max="6000" data-u="dur"></div></div>
       <div class="row" style="flex-wrap:wrap"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="21" height="18" rx="3"/><circle cx="10" cy="11" r="2"/><path d="M4 21l7-6 4 3 4-4 5 5"/></svg><span class="lbl">Mola Ortamı</span><div class="env-pick" data-env="restScene"></div></div>
     </div>
 
@@ -495,7 +609,7 @@ body.library #player{transform:translate(-50%,0)}
 
     <div class="gt">HEDEF</div>
     <div class="group">
-      <div class="row"><span class="lbl">Günlük odak hedefi</span><div class="stepper" data-k="goal" data-step="15" data-min="15" data-max="720" data-u="dakika"></div></div>
+      <div class="row"><span class="lbl">Günlük odak hedefi</span><div class="stepper" data-k="goal" data-step="15" data-min="15" data-max="1440" data-u="dur"></div></div>
     </div>
     <button class="danger" id="clearStats">Tüm istatistikleri sil</button>
   </div>
@@ -510,13 +624,13 @@ body.library #player{transform:translate(-50%,0)}
       <button class="round glass" data-close-lib aria-label="Kapat" style="width:52px;height:52px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:20px;height:20px"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="lib-hero"><h1>Bir manzaraya kaç.</h1><p>Doğanın sesleri dikkatini toplar, dış gürültüyü maskeler.</p></div>
-    <div class="shelf"><h3>Odak İçin Manzaralar</h3><p>Gerçek fotoğraflar ve onlara eşlik eden ortam sesleri.</p><div class="ring-row" id="rowAll"></div></div>
+    <div class="shelf"><h3>Odak İçin Manzaralar</h3><p>Döngüye alınmış gerçek videolar, fotoğraflar ve doğa kayıtları.</p><div class="ring-row" id="rowAll"></div></div>
     <div class="shelf" id="favShelf"><h3>Favorilerin</h3><p>Kalp ile işaretlediğin ortamlar.</p><div class="ring-row" id="rowFav"></div></div>
     <div class="promo" id="promo"><div><div class="kicker">İpucu</div><h3>Başlamak için 25 dakika yeter</h3><p>Kadranın ucunu sürükleyerek süreyi ayarla, başlat ve gerisini manzaraya bırak. Mola zamanı geldiğinde sana haber vereceğiz.</p></div></div>
   </div>
   <div class="detail" id="detail">
     <button class="round glass back" id="detailBack" aria-label="Geri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="bigc" id="dImg"></div>
+    <div class="bigc" id="dImg"><video muted loop playsinline aria-hidden="true"></video></div>
     <div class="meta">
       <h2 id="dTitle"></h2>
       <div class="loc" id="dLoc"></div>
@@ -546,9 +660,35 @@ body.library #player{transform:translate(-50%,0)}
   <p><b>Pomodoro:</b> Odak süresince tek bir işe odaklan, sonra kısa bir mola ver. Ayarladığın döngüler bitince uzun mola gelir.</p>
   <p><b>Kronometre:</b> Süre koymadan ne kadar çalıştığını ölç. Durdurduğunda süre istatistiklerine eklenir.</p>
   <p><b>Uyku:</b> Süre dolunca ortam sesi yavaşça kısılır ve ekran kararır.</p>
-  <p>Kadranın parlayan ucunu sürükleyerek süreyi ayarlayabilirsin.<br><kbd>Boşluk</kbd> başlat/duraklat · <kbd>R</kbd> sıfırla · <kbd>T</kbd> zamanlayıcı · <kbd>L</kbd> ortamlar · <kbd>I</kbd> istatistik · <kbd>M</kbd> ses · <kbd>F</kbd> tam ekran</p>
+  <p>Kadranın parlayan ucunu sürükle: her tam tur bir saat ekler. Ortadaki sayıya dokunursan saat ve dakikayı seçebileceğin ekran açılır (en fazla 100 saat).</p>
+  <p><b>Ses karışımı:</b> Ses panelinden manzaranın üstüne yağmur, şömine ya da gürültü katmanları ekleyebilirsin.<br><kbd>Boşluk</kbd> başlat/duraklat · <kbd>R</kbd> sıfırla · <kbd>T</kbd> zamanlayıcı · <kbd>L</kbd> ortamlar · <kbd>I</kbd> istatistik · <kbd>M</kbd> ses · <kbd>F</kbd> tam ekran</p>
   <button class="pill" id="infoClose" style="margin-top:8px">Tamam</button>
 </div>
+
+<!-- Option picker sheet -->
+<div id="sheetShade"></div>
+<section id="picker" class="sheet glass" aria-label="Seçenekler" role="dialog">
+  <div class="grab-hit" data-sheet-close><div class="grab"></div></div>
+  <h3 id="pkTitle"></h3>
+  <p class="sheet-note" id="pkNote"></p>
+  <div class="pk-range" id="pkRange"><input type="range" min="0" max="90" id="pkSlider" aria-label="İnce ayar"><output id="pkOut"></output></div>
+  <div class="pk-list" id="pkList"></div>
+</section>
+
+<!-- Duration picker sheet -->
+<section id="durSheet" class="sheet glass" aria-label="Süre seç" role="dialog">
+  <div class="grab-hit" data-sheet-close><div class="grab"></div></div>
+  <h3 id="duTitle">Odak Süresi</h3>
+  <p class="sheet-note">Saat ve dakikayı kaydır. En fazla 100 saat.</p>
+  <div class="chips" id="duChips"></div>
+  <div class="wheels">
+    <div class="wheel-band"></div>
+    <div class="wheel" id="whH" tabindex="0" aria-label="Saat"></div><span class="wl">sa</span>
+    <div class="wheel" id="whM" tabindex="0" aria-label="Dakika"></div><span class="wl">dk</span>
+  </div>
+  <div class="du-sum" id="duSum"></div>
+  <div class="du-actions"><button class="pill" data-sheet-close>Vazgeç</button><button class="pill primary" id="duOk">Ayarla</button></div>
+</section>
 
 <div id="toast" class="glass"></div>
 
@@ -570,26 +710,29 @@ const ICON = {
 
 /* ================= Scenes ================= */
 const SCENES = [
-  { id:"selale", short:"Şelale", name:"Şelalenin Önünde", loc:"Skógafoss, İzlanda", sound:"waterfall", fx:null, pos:"72% 50%",
+  { id:"selale", short:"Şelale", name:"Şelalenin Önünde", loc:"Skógafoss, İzlanda", sound:"waterfall", fx:null, vid:true,
     head:"Kesintisiz bir akış", desc:"Şelalenin sabit uğultusu doğal bir beyaz gürültü gibi çevredeki dağınık sesleri bastırır. Uzun ve derin çalışma seansları için en sevdiğimiz ortam." },
   { id:"yagmur", short:"Yağmur", name:"Yağmur Ormanı", loc:"Quinault, Washington", sound:"rain", fx:"rain",
     head:"Yaprakların üstünde yağmur", desc:"Yumuşak, ritimsiz yağmur sesi zihni sakinleştirir ve dikkat dağıtıcıları geri plana iter. Okuma ve yazma için ideal." },
-  { id:"gece", short:"Gece", name:"Yıldızların Altında", loc:"Llyn Ogwen, Galler", sound:"night", fx:"stars",
-    head:"Sessiz bir gece", desc:"Samanyolu'nun altında durgun bir göl ve uzaktan gelen cırcır böcekleri. Gece çalışmaları ya da uykuya geçiş için sakin bir alan." },
+  { id:"gece", short:"Gece", name:"Kuzey Işıkları", loc:"Reykjanes, İzlanda", sound:"night", fx:null, vid:true,
+    head:"Sessiz bir gece", desc:"Gökyüzünde yavaşça dalgalanan yeşil ışıklar ve uzaktan gelen cırcır böcekleri. Gece çalışmaları ya da uykuya geçiş için sakin bir alan." },
   { id:"sis", short:"Sis", name:"Sisli Orman", loc:"Bryant Sıradağları, Yeni Zelanda", sound:"forest", fx:"mist",
     head:"Sisin içinden süzülen ışık", desc:"Rüzgârda hışırdayan yapraklar ve ara sıra öten kuşlar. Ormanın yavaş temposu acele etmeden odaklanmana yardımcı olur." },
-  { id:"dalga", short:"Dalgalar", name:"Kayalıkta Dalgalar", loc:"La Corniche, Fransa", sound:"ocean", fx:null,
+  { id:"dalga", short:"Dalgalar", name:"Kayalıkta Dalgalar", loc:"Kalaloch, Washington", sound:"ocean", fx:null, vid:true,
     head:"Nefes gibi dalgalar", desc:"Dalgaların gelip gidişi doğal bir nefes ritmi gibidir. Molalarda ya da yaratıcı işlerde zihni rahatlatır." },
-  { id:"somine", short:"Şömine", name:"Şömine Başında", loc:"Rostov-on-Don, Rusya", sound:"fire", fx:"embers",
+  { id:"somine", short:"Şömine", name:"Şömine Başında", loc:"Sıcak bir oda", sound:"fire", fx:null, vid:true,
     head:"Çıtırdayan odunlar", desc:"Sıcak bir ateşin hafif çıtırtısı soğuk günlerde rahat ve güvenli bir çalışma ortamı yaratır." },
   { id:"gol", short:"Göl", name:"Dağ Gölü", loc:"Bondhus, Norveç", sound:"lake", fx:"mist", pos:"40% 60%",
     head:"Durgun su, berrak zihin", desc:"Kıyıya vuran küçük dalgalar ve hafif rüzgâr. Dağların arasındaki bu sessizlik karmaşık problemler için zihnini açar." },
-  { id:"kis", short:"Kar", name:"Karlı Yol", loc:"Sosonka, Ukrayna", sound:"wind", fx:"snow",
-    head:"Karın sessizliği", desc:"Yağan kar dünyayı yavaşlatır. Hafif rüzgâr sesiyle birlikte dikkatini dağıtacak hiçbir şey kalmaz." },
+  { id:"kis", short:"Kar", name:"Karlı Orman", loc:"Charlton, Massachusetts", sound:"wind", fx:null, vid:true,
+    head:"Karın sessizliği", desc:"Ağaçların üstüne usulca yağan kar dünyayı yavaşlatır. Hafif rüzgâr sesiyle birlikte dikkatini dağıtacak hiçbir şey kalmaz." },
 ];
 const CREDITS = window.SCENE_CREDITS || {};
 const byId = id => SCENES.find(s => s.id === id) || SCENES[0];
 const img = (id, thumb) => `assets/scenes/${thumb ? "thumb/" : ""}${id}.jpg`;
+const vid = id => `assets/scenes/video/${id}.mp4`;
+const MAXMIN = 6000; // 100 hours
+const fmtDur = m => { m = Math.round(m); if (m < 60) return `${m} dk`; const h = Math.floor(m/60), r = m%60; return r ? `${h} sa ${r} dk` : `${h} sa`; };
 
 /* ================= Storage ================= */
 const LS = {
@@ -598,7 +741,7 @@ const LS = {
 };
 const DEF = { scene:"selale", cycles:3, work:25, rest:5, longRest:15, goal:120, sleep:30,
   chime:true, chimeVol:70, sound:true, volume:70, autoRest:true, autoWork:false,
-  workScene:null, restScene:null, motion:true, wake:true, hide:"auto", clock:"timers", timerDetail:true, dim:0, glass:false, fx:true, notify:false };
+  workScene:null, restScene:null, motion:true, wake:true, hide:"auto", clock:"timers", timerDetail:true, dim:0, glass:false, fx:true, notify:false, mix:{}, task:"" };
 const S = Object.assign({}, DEF, LS.get("settings", {}));
 const save = () => LS.set("settings", S);
 let log = LS.get("log", {});
@@ -608,7 +751,7 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).
 /* ================= Particle effects ================= */
 const FX = (() => {
   const cv = $("#fx"), c = cv.getContext("2d");
-  let W, H, dpr, kind = null, P = [], last = performance.now();
+  let W, H, dpr, kind = null, P = [], last = performance.now(), dirty = false;
   function size(){ dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; seed(); }
   function seed(){
     P = []; if (!kind || !S.fx) return;
@@ -617,7 +760,8 @@ const FX = (() => {
   }
   function frame(t){
     const dt = Math.min(50, t-last)/16.67; last = t;
-    c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+    if (!P.length){ if (dirty){ c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,cv.width,cv.height); dirty = false; } requestAnimationFrame(frame); return; }
+    dirty = true; c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
     if (kind === "rain"){
       c.strokeStyle = "rgba(225,235,250,.38)"; c.lineWidth = 1.1; c.beginPath();
       for (const p of P){ const v=(16+p.z*16)*dt; p.y+=v; p.x-=v*.08; if (p.y>H){p.y=-20;p.x=Math.random()*W*1.05;}
@@ -647,7 +791,7 @@ const FX = (() => {
   return { set(k){ if (k !== kind){ kind = k; seed(); } }, refresh: seed };
 })();
 
-/* ================= Ambient sound (procedural, Web Audio) ================= */
+/* ================= Ambient sound (recordings + procedural fallback, Web Audio) ================= */
 const Sound = (() => {
   let ac, master, bus, nodes = [], timers = [], kind = null, buffers = {};
   function ctx(){
@@ -705,10 +849,31 @@ const Sound = (() => {
       o.connect(g).connect(pan(i ? .5 : -.5)).connect(bus); o.start(); am.start(); sl.start(); nodes.push(o, am, sl);
     });
   }
+  // real field recordings (seamless loops); anything missing falls back to the procedural version
+  const FILES = new Set(window.SOUND_FILES || []), samples = {}, loading = {};
+  function loadSample(k){
+    if (!FILES.has(k)) return Promise.resolve(null);
+    if (k in samples) return Promise.resolve(samples[k]);
+    return loading[k] || (loading[k] = fetch(`assets/sounds/${k}.mp3`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(ab => new Promise((res, rej) => ac.decodeAudioData(ab, res, rej)))
+      .then(b => samples[k] = b, () => samples[k] = null));
+  }
+  function playSample(b, dest){
+    const s = ac.createBufferSource(); s.buffer = b; s.loop = true;
+    if (b.duration > 2){ s.loopStart = .03; s.loopEnd = b.duration - .03; } // skip any encoder padding at the seam
+    s.connect(dest); s.start(0, Math.random()*(b.duration - 1)); return s;
+  }
   function build(){
     stop();
     bus = G(0); bus.connect(master); bus.gain.setTargetAtTime(1, ac.currentTime, 1.2);
-    switch (kind){
+    const k = kind, my = bus;
+    if (samples[k]){ nodes.push(playSample(samples[k], bus)); return; }
+    if (FILES.has(k) && !(k in samples)) loadSample(k).then(b => { if (b && bus === my && kind === k) build(); });
+    procedural(k);
+  }
+  function procedural(k){
+    switch (k){
       case "waterfall": play(src("pink"), F("lowpass", 4200), F("highpass", 120), G(1.3)); play(src("brown"), F("lowpass", 500), G(.8)); break;
       case "rain": play(src("pink"), F("highpass", 450), F("lowpass", 7500), G(.95)); play(src("brown"), F("lowpass", 280), G(.45)); every(50, 220, drip); break;
       case "night": play(src("brown"), F("lowpass", 380), G(.22)); crickets(.010); break;
@@ -725,10 +890,29 @@ const Sound = (() => {
     if (bus){ const b = bus, ns = nodes; b.gain.setTargetAtTime(0, ac.currentTime, .4); setTimeout(() => { ns.forEach(n => { try{ n.stop(); }catch{} }); b.disconnect(); }, 1800); }
     nodes = []; bus = null;
   }
+  // mixer: extra looping layers on top of the scene sound
+  const layers = {};
+  const NOISE = { brown:() => [src("brown"), F("lowpass", 520)], pink:() => [src("pink"), F("lowpass", 5200)] };
+  function mixSet(k, v){
+    if (!ac) return;
+    const lv = Math.pow(v/100, 1.6) * .95;
+    let L = layers[k];
+    if (v <= 0){
+      if (L){ delete layers[k]; L.g.gain.setTargetAtTime(0, ac.currentTime, .3); setTimeout(() => { try{ L.n && L.n.stop(); }catch{} L.g.disconnect(); }, 1600); }
+      return;
+    }
+    if (L){ L.v = lv; if (L.n) L.g.gain.setTargetAtTime(lv, ac.currentTime, .15); return; }
+    L = layers[k] = { g:G(0), n:null, v:lv }; L.g.connect(master);
+    const go = n => { if (layers[k] !== L){ try{ n.stop(); }catch{} return; } L.n = n; L.g.gain.setTargetAtTime(L.v, ac.currentTime, .6); };
+    if (NOISE[k]){ const [s0, f] = NOISE[k](); s0.connect(f).connect(L.g); s0.start(0, Math.random()*4); go(s0); }
+    else loadSample(k).then(b => { if (b) go(playSample(b, L.g)); else if (layers[k] === L){ delete layers[k]; toast("Bu ses yüklenemedi"); } });
+  }
   const level = () => S.sound ? Math.pow(S.volume/100, 1.7) * .9 : 0;
   return {
     setScene(k){ const ch = k !== kind; kind = k; if (ac && S.sound && ch) build(); },
-    on(){ ctx(); if (!bus) build(); this.apply(); },
+    on(){ ctx(); if (!bus) build(); for (const k in S.mix) mixSet(k, S.mix[k]); this.apply(); },
+    mix(k, v){ if (!ac){ if (!S.sound) return; ctx(); } mixSet(k, v); },
+    preload(k){ if (ac) loadSample(k); },
     apply(){ if (!ac) return; master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(level(), ac.currentTime, .35); if (S.sound && !bus) build(); },
     fadeOut(sec){ if (!ac) return; const t = ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + sec); },
     chime(){
@@ -745,14 +929,25 @@ const Sound = (() => {
 
 /* ================= Background ================= */
 let curScene = byId(S.scene).id, activeLayer = "A";
+const unloadVideo = v => { v.onplaying = null; v.pause(); if (v.getAttribute("src")){ v.removeAttribute("src"); v.load(); } };
+let sceneToken = 0;
 function showScene(id){
-  const sc = byId(id); curScene = sc.id;
+  const sc = byId(id); curScene = sc.id; const token = ++sceneToken;
   const next = activeLayer === "A" ? $("#layerB") : $("#layerA"), prev = activeLayer === "A" ? $("#layerA") : $("#layerB");
-  const im = next.querySelector("img");
-  const swap = () => { next.classList.add("on"); prev.classList.remove("on"); activeLayer = activeLayer === "A" ? "B" : "A"; im.onload = im.onerror = null; };
+  const im = next.querySelector("img"), vd = next.querySelector("video");
+  next.classList.remove("vid"); unloadVideo(vd);
+  const swap = () => {
+    im.onload = im.onerror = null; if (token !== sceneToken) return;
+    next.classList.add("on"); prev.classList.remove("on"); activeLayer = activeLayer === "A" ? "B" : "A";
+    setTimeout(() => { if (token === sceneToken){ prev.classList.remove("vid"); unloadVideo(prev.querySelector("video")); } }, 1800);
+  };
   im.onload = swap; im.onerror = swap;
   im.style.objectPosition = sc.pos || "50% 50%";
   im.src = img(sc.id);
+  if (sc.vid){
+    vd.onplaying = () => { if (token === sceneToken) next.classList.add("vid"); };
+    vd.src = vid(sc.id); if (S.motion) vd.play().catch(() => {});
+  }
   const th = `url("${img(sc.id, true)}")`;
   $("#backdrop").style.backgroundImage = th; $("#libBg").style.backgroundImage = th; $("#plImg").style.backgroundImage = th;
   $("#plTitle").textContent = sc.name;
@@ -760,6 +955,9 @@ function showScene(id){
   Sound.setScene(sc.sound);
 }
 function chooseScene(id){ S.scene = id; save(); showScene(id); }
+function syncMotion(){ // "Hareket" off: videos rest on their poster frame
+  $$(".layer video").forEach(v => { if (!v.getAttribute("src")) return; S.motion ? v.play().catch(() => {}) : v.pause(); });
+}
 
 /* ================= Timer engine ================= */
 const T = { tab:"pomodoro", phase:"work", cycle:1, duration:S.work*60, remaining:S.work*60, running:false, endAt:0, startAt:0, swElapsed:0, focusAcc:0 };
@@ -809,7 +1007,8 @@ function commit(completed){
   if (sec < 60) return;
   const k = dayKey(); log[k] = log[k] || { sec:0, s:[] };
   log[k].sec += Math.round(sec);
-  log[k].s.push({ t:Date.now(), sec:Math.round(sec), kind:T.tab, done:!!completed, scene:curScene });
+  const e = { t:Date.now(), sec:Math.round(sec), kind:T.tab, done:!!completed, scene:curScene }; if (S.task) e.task = S.task;
+  log[k].s.push(e);
   LS.set("log", log); updateStats();
 }
 function reset(){
@@ -877,8 +1076,10 @@ function sizeDial(){ const r = dial.getBoundingClientRect(); if (!r.width) retur
 new ResizeObserver(sizeDial).observe(dial);
 function dialFraction(){
   if (T.tab === "stopwatch") return (swNow() % 3600) / 3600;
-  return Math.min(1, Math.max(0, T.remaining) / 3600);
+  const r = Math.max(0, T.remaining);
+  return r <= 3600 ? r/3600 : ((r % 3600) || 3600)/3600; // every full turn is one hour
 }
+const dialHours = () => T.tab === "stopwatch" ? Math.floor(swNow()/3600) : Math.max(0, Math.ceil(Math.max(0, T.remaining)/3600) - 1);
 function drawDial(){
   if (!dsz) return;
   const c = dctx, s = dsz, cx = s/2, cy = s/2, R1 = s*.465, R0 = s*.38, frac = dialFraction();
@@ -904,33 +1105,54 @@ function drawDial(){
       c.beginPath(); c.moveTo(cx+sn*r0, cy+cs*r0); c.lineTo(cx+sn*r1, cy+cs*r1); c.lineWidth = quarter ? 3 : 2; c.strokeStyle = "rgba(255,255,255,.85)"; c.stroke(); }
     else { c.beginPath(); c.arc(cx+sn*(R0-s*.038), cy+cs*(R0-s*.038), 1, 0, 7); c.fillStyle = "rgba(255,255,255,.3)"; c.fill(); }
   }
+  const hrs = dialHours(); // extra full turns: small glowing beads inside the ring
+  if (hrs > 0){
+    const n = Math.min(hrs, 24), rr = R0 - s*.1, step = Math.PI*2/Math.max(24, n);
+    c.save(); c.shadowColor = "rgba(255,255,255,.9)"; c.shadowBlur = s*.012; c.fillStyle = "#fff";
+    for (let i=0;i<n;i++){ const a = i*step; c.beginPath(); c.arc(cx+Math.sin(a)*rr, cy-Math.cos(a)*rr, s*.0065, 0, 7); c.fill(); }
+    c.restore();
+  }
   const ka = frac*Math.PI*2, ks = Math.sin(ka), kc = -Math.cos(ka);
   c.save(); c.shadowColor = "#fff"; c.shadowBlur = s*.045;
   c.beginPath(); c.moveTo(cx+ks*(R0-s*.012), cy+kc*(R0-s*.012)); c.lineTo(cx+ks*(R1+s*.012), cy+kc*(R1+s*.012));
   c.lineWidth = s*.032; c.strokeStyle = "#fff"; c.stroke(); c.restore();
 }
-let dragging = false, lastMin = null;
+// which setting the dial / duration picker edits right now
+const dialKey = () => T.tab === "sleep" ? "sleep" : T.phase === "work" ? "work" : T.phase === "rest" ? "rest" : "longRest";
+function setDuration(key, min){
+  min = Math.max(key === "longRest" ? 0 : 1, Math.min(MAXMIN, Math.round(min)));
+  S[key] = min; save(); syncSteppers();
+  const live = !T.running && T.tab !== "stopwatch" && dialKey() === key;
+  if (live){ T.focusAcc = 0; T.duration = T.remaining = min*60; }
+  render();
+}
+let dragging = false, dragMin = 0, lastA = 0;
 function dialPos(e){
   const r = dial.getBoundingClientRect(), x = e.clientX - r.left - r.width/2, y = e.clientY - r.top - r.height/2;
   let a = Math.atan2(x, -y); if (a < 0) a += Math.PI*2;
-  return { min: Math.round(a/(Math.PI*2)*60), dist: Math.hypot(x,y)/r.width };
+  return { a: a/(Math.PI*2)*60, dist: Math.hypot(x,y)/r.width };
 }
+const canDial = () => !T.running && T.tab !== "stopwatch";
 dial.addEventListener("pointerdown", e => {
-  if (T.running || T.tab === "stopwatch") return;
-  const { dist } = dialPos(e); if (dist < .28 || dist > .56) return;
-  dragging = true; dial.setPointerCapture(e.pointerId); dial.classList.add("dragging"); lastMin = null; onDrag(e);
+  if (!canDial()) return;
+  const { a, dist } = dialPos(e); if (dist < .28 || dist > .56) return;
+  dragging = true; dial.setPointerCapture(e.pointerId); dial.classList.add("dragging");
+  const cur = Math.round(T.duration/60);
+  dragMin = (cur > 60 ? Math.floor((cur - 1)/60)*60 : 0) + a; lastA = a; // jump to the touched minute within the current hour
+  setDuration(dialKey(), Math.max(1, dragMin));
 });
-dial.addEventListener("pointermove", e => { if (dragging) onDrag(e); });
+dial.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const { a } = dialPos(e); let d = a - lastA; lastA = a;
+  if (d > 30) d -= 60; else if (d < -30) d += 60; // crossing 12 o'clock adds or removes an hour
+  dragMin = Math.max(1, Math.min(MAXMIN, dragMin + d));
+  const m = Math.round(dragMin), prev = Math.round(T.duration/60);
+  if (m !== prev){ setDuration(dialKey(), m); if (Math.floor(m/60) !== Math.floor(prev/60) && navigator.vibrate) navigator.vibrate(8); }
+});
 const endDrag = () => { if (!dragging) return; dragging = false; dial.classList.remove("dragging"); save(); };
 dial.addEventListener("pointerup", endDrag); dial.addEventListener("pointercancel", endDrag);
-function onDrag(e){
-  let { min } = dialPos(e);
-  if (lastMin != null && Math.abs(min - lastMin) > 30) min = lastMin > 30 ? 60 : 1;
-  min = Math.max(1, Math.min(60, min)); lastMin = min;
-  if (T.tab === "sleep") S.sleep = min;
-  else { T.focusAcc = 0; if (T.phase === "work") S.work = min; else if (T.phase === "rest") S.rest = min; else S.longRest = min; }
-  T.duration = T.remaining = min*60; syncSteppers(); render();
-}
+dial.addEventListener("wheel", e => { if (!canDial()) return; e.preventDefault();
+  setDuration(dialKey(), Math.round(T.duration/60) + (e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 15 : 1)); }, { passive:false });
 
 /* ================= Render ================= */
 function updateTitle(){
@@ -940,10 +1162,21 @@ function updateTitle(){
 function render(){
   const pristine = !T.running && (T.tab === "stopwatch" ? swNow() === 0 : T.remaining >= T.duration);
   $("#dLabel").textContent = T.tab === "pomodoro" ? (T.phase === "work" ? "Pomodoro" : PH[T.phase]) : T.tab === "sleep" ? "Uyku Zamanlayıcı" : "Kronometre";
-  if (T.tab === "stopwatch"){ $("#dNum").textContent = fmtUp(swNow()); $("#dUnit").textContent = ""; }
-  else if (pristine){ $("#dNum").textContent = Math.round(T.duration/60); $("#dUnit").textContent = "dk"; }
-  else { $("#dNum").textContent = fmt(T.remaining); $("#dUnit").textContent = ""; }
-  $("#dSub").textContent = T.tab === "pomodoro" ? `Döngü ${T.cycle} / ${S.cycles}` + (!T.running && !pristine ? " · duraklatıldı" : "")
+  let vh, long = false;
+  if (T.tab === "stopwatch"){ const t = fmtUp(swNow()); vh = `<span class="dial-num">${t}</span>`; long = t.length > 5; }
+  else if (pristine){
+    const m = Math.round(T.duration/60), h = Math.floor(m/60), r = m%60;
+    vh = h ? `<span class="dial-num">${h}</span><span class="dial-unit">sa</span>` + (r ? `<span class="dial-num">${r}</span><span class="dial-unit">dk</span>` : "")
+           : `<span class="dial-num">${m}</span><span class="dial-unit">dk</span>`;
+    long = h > 0 && r > 0 || h >= 10;
+  } else { const t = fmt(T.remaining); vh = `<span class="dial-num">${t}</span>`; long = t.length > 5; }
+  const dv = $("#dVal"); if (dv.innerHTML !== vh) dv.innerHTML = vh; dv.classList.toggle("long", long);
+  dv.disabled = T.running || T.tab === "stopwatch";
+  const resting = T.tab === "pomodoro" && T.phase !== "work" && T.running && S.motion;
+  const dw = $(".dial-wrap"); if (resting && !dw.classList.contains("breathe")) dw.style.setProperty("--bd", -(Date.now()%8000)/1000 + "s");
+  dw.classList.toggle("breathe", resting);
+  $("#dSub").textContent = resting ? (Math.floor(Date.now()/4000) % 2 ? "nefes ver…" : "nefes al…")
+    : T.tab === "pomodoro" ? `Döngü ${T.cycle} / ${S.cycles}` + (!T.running && !pristine ? " · duraklatıldı" : "")
     : T.tab === "sleep" ? (pristine ? "süre sonunda ses kısılır" : T.running ? "" : "duraklatıldı") : (T.running ? "ölçülüyor" : swNow() ? "duraklatıldı" : "süre sınırı yok");
   const label = T.running ? "Duraklat" : pristine ? "Başlat" : "Devam";
   $("#startBtn").innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${T.running ? ICON.pause : ICON.play}</svg><span>${label}</span>`;
@@ -954,7 +1187,7 @@ function render(){
   $("#mini").classList.toggle("show", showMini);
   $("#miniL").textContent = T.tab === "pomodoro" ? PH[T.phase] : T.tab === "sleep" ? "Uyku" : "Kronometre";
   $("#miniT").textContent = T.tab === "stopwatch" ? fmtUp(swNow()) : fmt(T.remaining);
-  const f = T.tab === "stopwatch" ? (swNow()%3600)/3600 : T.remaining / T.duration;
+  const f = T.tab === "stopwatch" ? (swNow()%3600)/3600 : T.duration ? T.remaining / T.duration : 0;
   $("#miniArc").setAttribute("stroke-dashoffset", 94.25 * (1 - f));
   updateTitle(); drawDial(); liveToday();
 }
@@ -1012,12 +1245,12 @@ $("#shade").style.pointerEvents = "none";
 /* ================= Tiles & settings ================= */
 const onOff = v => v ? "Açık" : "Kapalı";
 const TILES = {
-  motion:{ get:() => S.motion, sub:onOff, tog(){ S.motion = !S.motion; } },
+  motion:{ get:() => S.motion, sub:onOff, tog(){ S.motion = !S.motion; syncMotion(); } },
   wake:{ get:() => S.wake, sub:onOff, tog(){ S.wake = !S.wake; wake(T.running); } },
-  hide:{ get:() => S.hide === "auto", sub:() => (S.hide === "auto" ? "Otomatik" : "Asla") + ICON.chev, tog(){ S.hide = S.hide === "auto" ? "never" : "auto"; } },
-  clock:{ get:() => S.clock !== "off", sub:() => ({ off:"Kapalı", always:"Her zaman", timers:"Sayaç çalışırken" })[S.clock] + ICON.chev, tog(){ S.clock = { timers:"always", always:"off", off:"timers" }[S.clock]; } },
+  hide:{ get:() => S.hide !== "never", sub:() => (HIDE_OPTS.find(o => o.v === S.hide) || HIDE_OPTS[0]).label + ICON.chev, pick:() => pickOption("hide") },
+  clock:{ get:() => S.clock !== "off", sub:() => CLOCK_OPTS.find(o => o.v === S.clock).label + ICON.chev, pick:() => pickOption("clock") },
   timerDetail:{ get:() => S.timerDetail, sub:onOff, tog(){ S.timerDetail = !S.timerDetail; } },
-  dim:{ get:() => S.dim > 0, sub:() => (S.dim ? "%" + S.dim : "Kapalı") + ICON.chev, tog(){ S.dim = { 0:20, 20:40, 40:60, 60:0 }[S.dim] ?? 0; } },
+  dim:{ get:() => S.dim > 0, sub:() => (S.dim ? "%" + S.dim : "Kapalı") + ICON.chev, pick:() => pickOption("dim") },
   glass:{ get:() => S.glass, sub:v => v ? "Açık" : "Buzlu", tog(){ S.glass = !S.glass; } },
   fx:{ get:() => S.fx, sub:v => v ? "Yağmur, kar, kıvılcım" : "Kapalı", tog(){ S.fx = !S.fx; FX.refresh(); } },
   sound:{ get:() => S.sound, sub:v => v ? "Çalıyor" : "Kapalı", tog(){ S.sound = !S.sound; S.sound ? Sound.on() : Sound.apply(); } },
@@ -1046,8 +1279,9 @@ function applyVisual(){
   updateClock(); render();
 }
 $$(".tile[data-t]").forEach(el => {
-  const d = TILES[el.dataset.t]; if (!d || !d.tog) return;
-  el.addEventListener("click", async () => { await d.tog(); save(); applyVisual(); });
+  const d = TILES[el.dataset.t];
+  if (!d || !(d.tog || d.pick)) return;
+  el.addEventListener("click", async () => { if (d.pick) return d.pick(); await d.tog(); save(); applyVisual(); });
 });
 $("#vol").oninput = e => { S.volume = +e.target.value; S.sound = true; Sound.on(); Sound.apply(); save(); applyVisual(); };
 $("#chimeVol").oninput = e => { S.chimeVol = +e.target.value; e.target.style.setProperty("--p", S.chimeVol + "%"); save(); };
@@ -1055,20 +1289,23 @@ $("#chimeTest").onclick = () => Sound.chime();
 $("#plPlay").onclick = () => { S.sound = !S.sound; S.sound ? Sound.on() : Sound.apply(); save(); applyVisual(); };
 $$("[data-sw]").forEach(sw => sw.onclick = () => { S[sw.dataset.sw] = !S[sw.dataset.sw]; save(); applyVisual(); });
 
-function syncSteppers(){ $$(".stepper").forEach(st => { const o = st.querySelector("output"); if (o) o.textContent = `${S[st.dataset.k]}${st.dataset.u ? " " + st.dataset.u : ""}`; }); }
+function syncSteppers(){ $$(".stepper").forEach(st => { const o = st.querySelector("output"); if (!o) return;
+  const v = S[st.dataset.k]; o.textContent = st.dataset.u === "dur" ? (v ? fmtDur(v) : "Yok") : `${v}${st.dataset.u ? " " + st.dataset.u : ""}`; }); }
 $$(".stepper").forEach(st => {
   const k = st.dataset.k, step = +st.dataset.step, mn = +st.dataset.min, mx = +st.dataset.max;
   st.innerHTML = `<button aria-label="Azalt">−</button><output></output><button aria-label="Artır">+</button>`;
   const [m, p] = st.querySelectorAll("button");
-  const ch = d => {
-    let v = S[k] % step ? (d > 0 ? Math.ceil(S[k]/step)*step : Math.floor(S[k]/step)*step) : S[k] + d;
+  const ch = dir => {
+    const sp = st.dataset.u === "dur" && k !== "goal" && (S[k] > 120 || (S[k] === 120 && dir > 0)) ? 15 : step; // bigger jumps past two hours
+    let v = S[k] % sp ? (dir > 0 ? Math.ceil(S[k]/sp)*sp : Math.floor(S[k]/sp)*sp) : S[k] + dir*sp;
     S[k] = Math.max(mn, Math.min(mx, v)); save(); syncSteppers();
     if (!T.running && T.tab === "pomodoro" && T.remaining >= T.duration){ T.duration = T.remaining = phaseDuration(T.phase); }
     if (k === "cycles" && T.cycle > S.cycles) T.cycle = S.cycles;
     if (k === "goal") updateStats();
     render();
   };
-  m.onclick = () => ch(-step); p.onclick = () => ch(step);
+  m.onclick = () => ch(-1); p.onclick = () => ch(1);
+  if (st.dataset.u === "dur" && k !== "goal") st.querySelector("output").onclick = () => openDuration(k);
 });
 
 function buildEnvPickers(){
@@ -1082,6 +1319,125 @@ function buildEnvPickers(){
     });
   });
 }
+
+/* ================= Option picker sheet ================= */
+const HIDE_OPTS = [
+  { v:"auto", label:"Otomatik", sub:"3 saniye hareketsiz kalınca kontroller kaybolur" },
+  { v:"slow", label:"Yavaş", sub:"10 saniye sonra gizlenir" },
+  { v:"never", label:"Asla", sub:"Kontroller her zaman görünür" },
+];
+const CLOCK_OPTS = [
+  { v:"timers", label:"Sayaç çalışırken", sub:"Odaklanırken sol üstte görünür" },
+  { v:"always", label:"Her zaman", sub:"Saat ve tarih hep ekranda" },
+  { v:"off", label:"Kapalı", sub:"Saat gösterilmez" },
+];
+const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+let sheetOpen = null;
+function openSheet(el){ closeSheet(true); sheetOpen = el; el.classList.add("open"); document.body.classList.add("sheet-open"); }
+function closeSheet(quiet){ if (!sheetOpen) return; sheetOpen.classList.remove("open"); sheetOpen = null; if (!quiet) document.body.classList.remove("sheet-open"); }
+$("#sheetShade").onclick = () => closeSheet();
+$$("[data-sheet-close]").forEach(b => b.onclick = () => closeSheet());
+
+function pickOption(kind){
+  const list = $("#pkList"), rg = $("#pkRange"), sl = $("#pkSlider");
+  let opts, cur, title, note, apply;
+  if (kind === "dim"){
+    title = "Karartma"; note = "Manzarayı karartarak gözünü yormadan odaklan. Seçtikçe arkada önizlenir.";
+    opts = [0,10,20,30,40,50,60,70,80].map(v => ({ v, label: v ? "%" + v : "Kapalı", sub: v === 0 ? "Manzara olduğu gibi" : v <= 20 ? "Hafif" : v <= 50 ? "Orta" : "Koyu, gece için" }));
+    cur = () => S.dim; apply = v => { S.dim = v; };
+  } else if (kind === "hide"){ title = "Kontrolleri Gizle"; note = "Ekranda sadece manzara kalsın."; opts = HIDE_OPTS; cur = () => S.hide; apply = v => { S.hide = v; idleKick(); }; }
+  else { title = "Saati Göster"; note = "Sol üstteki büyük saatin ne zaman görüneceğini seç."; opts = CLOCK_OPTS; cur = () => S.clock; apply = v => { S.clock = v; }; }
+  $("#pkTitle").textContent = title; $("#pkNote").textContent = note;
+  const set = (v, close) => { apply(v); save(); applyVisual(); draw(); if (close) setTimeout(() => closeSheet(), 260); };
+  const draw = () => {
+    list.innerHTML = "";
+    opts.forEach(o => {
+      const b = document.createElement("button"); if (o.v === cur()) b.className = "sel";
+      const sw = kind === "dim" ? `<span class="sw" style="background-image:url('${img(curScene, true)}')"><i style="opacity:${o.v/100}"></i></span>` : "";
+      b.innerHTML = `${sw}<span class="tx"><b>${o.label}</b><small>${o.sub}</small></span><span class="ck">${CHECK}</span>`;
+      b.onclick = () => set(o.v, kind !== "dim");
+      list.appendChild(b);
+    });
+    if (kind === "dim"){ sl.value = S.dim; sl.style.setProperty("--p", S.dim/90*100 + "%"); $("#pkOut").textContent = S.dim ? "%" + S.dim : "Kapalı"; }
+  };
+  rg.classList.toggle("show", kind === "dim"); list.classList.toggle("grid", kind === "dim");
+  sl.oninput = () => { S.dim = +sl.value; save(); applyVisual(); draw(); };
+  draw(); openSheet($("#picker"));
+}
+
+/* ================= Duration picker (up to 100 hours) ================= */
+const DU_TITLES = { work:"Odak Süresi", rest:"Mola Süresi", longRest:"Uzun Mola", sleep:"Uyku Zamanlayıcı" };
+const DU_PRESETS = { work:[15,25,45,60,90,120,180], rest:[3,5,10,15,20,30], longRest:[10,15,20,30,45,60], sleep:[15,30,45,60,90,120,480] };
+let duKey = "work";
+function buildWheel(el, n){
+  el.innerHTML = '<div class="pad"></div>' + [...Array(n)].map((_, i) => `<div>${String(i).padStart(2, "0")}</div>`).join("") + '<div class="pad"></div>';
+  let t; el.onscroll = () => { markWheel(el); clearTimeout(t); t = setTimeout(duUpdate, 60); };
+  el.onkeydown = e => { if (e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); el.scrollBy({ top: e.key === "ArrowDown" ? 46 : -46, behavior:"smooth" }); } };
+}
+const ITEM = 46;
+const wheelVal = el => Math.round(el.scrollTop / ITEM);
+function markWheel(el){ const v = wheelVal(el); [...el.children].forEach((c, i) => c.classList.toggle("c", i - 1 === v)); }
+function setWheel(el, v, smooth){ el.scrollTo({ top: v*ITEM, behavior: smooth ? "smooth" : "auto" }); markWheel(el); }
+buildWheel($("#whH"), 101); buildWheel($("#whM"), 60);
+function duValue(){ const h = wheelVal($("#whH")), m = h >= 100 ? 0 : wheelVal($("#whM")); return h*60 + m; }
+function duUpdate(){
+  const h = wheelVal($("#whH")); if (h >= 100 && wheelVal($("#whM"))) setWheel($("#whM"), 0, true);
+  const v = duValue(), min = duKey === "longRest" ? 0 : 1;
+  $("#duSum").textContent = v < min ? "En az 1 dakika" : v === 0 ? "Uzun mola kapalı" : fmtDur(v) + (duKey === "work" ? ` odak · ${S.cycles} döngü = ${fmtDur(v*S.cycles)}` : "");
+  $$("#duChips button").forEach(b => b.classList.toggle("sel", +b.dataset.m === v));
+}
+function openDuration(key){
+  duKey = key || dialKey();
+  $("#duTitle").textContent = DU_TITLES[duKey];
+  $("#duChips").innerHTML = DU_PRESETS[duKey].map(m => `<button data-m="${m}">${fmtDur(m)}</button>`).join("");
+  $$("#duChips button").forEach(b => b.onclick = () => { const m = +b.dataset.m; setWheel($("#whH"), Math.floor(m/60)); setWheel($("#whM"), m%60); duUpdate(); });
+  openSheet($("#durSheet"));
+  const cur = S[duKey]; requestAnimationFrame(() => { setWheel($("#whH"), Math.floor(cur/60)); setWheel($("#whM"), cur%60); duUpdate(); });
+}
+$("#duOk").onclick = () => {
+  const v = duValue(); setDuration(duKey, Math.max(duKey === "longRest" ? 0 : 1, v));
+  if (duKey !== dialKey() && !T.running && T.tab === "pomodoro" && T.remaining >= T.duration) { T.duration = T.remaining = phaseDuration(T.phase); render(); }
+  closeSheet(); toast(`${DU_TITLES[duKey]}: ${v ? fmtDur(Math.max(1, v)) : "kapalı"}`);
+};
+$("#dVal").onclick = () => { if (!T.running && T.tab !== "stopwatch") openDuration(); };
+
+/* ================= Sound mixer ================= */
+const MIX = [
+  { k:"rain", n:"Yağmur", ic:'<path d="M8 13a5 5 0 1 1 9.6-2A4 4 0 1 1 21 18H9a4 4 0 0 1-1-5z"/><path d="M10 22l-1 3M15 22l-1 3M20 22l-1 3"/>' },
+  { k:"fire", n:"Şömine", ic:'<path d="M15 4c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 2-5 3-6 0 3 1 4 3 4-1-4 0-8 1-11z"/>' },
+  { k:"ocean", n:"Dalgalar", ic:'<path d="M3 12c3 0 3-3 6-3s3 3 6 3 3-3 6-3 3 3 6 3M3 19c3 0 3-3 6-3s3 3 6 3 3-3 6-3 3 3 6 3"/>' },
+  { k:"forest", n:"Dere", ic:'<path d="M4 8c4 0 4 3 8 3s4-3 8-3M4 14c4 0 4 3 8 3s4-3 8-3M4 20c4 0 4 3 8 3s4-3 8-3" transform="translate(1 -2)"/>' },
+  { k:"waterfall", n:"Şelale", ic:'<path d="M6 4h18M9 4v15M14 4v19M19 4v15M24 4v8M4 24c3 0 4-2 7-2s4 2 7 2 4-2 7-2"/>' },
+  { k:"lake", n:"Kuşlar", ic:'<path d="M5 15c4-1 6-5 10-5 2 0 3 1 4 2l5-1-3 3c0 5-4 8-9 8-3 0-6-2-7-4z"/><circle cx="18" cy="13" r=".8" fill="currentColor"/>' },
+  { k:"night", n:"Cırcır Böcekleri", ic:'<path d="M23 18A9 9 0 1 1 12 7a7 7 0 0 0 11 11z"/>' },
+  { k:"wind", n:"Rüzgâr", ic:'<path d="M4 11h14a3 3 0 1 0-3-3M4 16h19a3 3 0 1 1-3 3M4 21h9"/>' },
+  { k:"brown", n:"Kahverengi Gürültü", ic:'<path d="M3 15h2l2-6 3 12 3-15 3 13 3-8 2 4h6"/>' },
+  { k:"pink", n:"Pembe Gürültü", ic:'<path d="M3 15h3l2-3 2 6 2-9 2 11 2-8 2 5 2-3h5"/>' },
+];
+function buildMixer(){
+  const box = $("#mixer"); box.innerHTML = "";
+  const have = new Set(window.SOUND_FILES || []);
+  MIX.filter(m => m.k === "brown" || m.k === "pink" || have.has(m.k)).forEach(m => {
+    const v = S.mix[m.k] || 0, t = document.createElement("div");
+    t.className = "tile mix" + (v ? " on" : ""); t.tabIndex = 0; t.setAttribute("role", "button"); t.setAttribute("aria-pressed", !!v);
+    t.innerHTML = `<svg class="ic" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${m.ic}</svg><span class="tt">${m.n}</span><span class="sv">${v ? "%" + v : "Kapalı"}</span><input type="range" min="0" max="100" value="${v || 50}" aria-label="${m.n} seviyesi" style="--p:${v || 50}%">`;
+    const r = t.querySelector("input");
+    const set = val => { if (val) S.mix[m.k] = val; else delete S.mix[m.k]; save(); Sound.unlock(); if (val && !S.sound){ S.sound = true; Sound.on(); applyVisual(); } Sound.mix(m.k, val);
+      t.classList.toggle("on", !!val); t.setAttribute("aria-pressed", !!val); t.querySelector(".sv").textContent = val ? "%" + val : "Kapalı"; };
+    t.onclick = e => { if (e.target === r) return; set(S.mix[m.k] ? 0 : (+r.value || 50)); };
+    t.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === t){ e.preventDefault(); t.click(); } };
+    r.oninput = () => { r.style.setProperty("--p", r.value + "%"); set(Math.max(1, +r.value)); };
+    r.onclick = r.onpointerdown = e => e.stopPropagation();
+    box.appendChild(t);
+  });
+}
+buildMixer();
+
+/* ================= Task / intention ================= */
+const taskIn = $("#task");
+taskIn.value = S.task || "";
+taskIn.oninput = () => { S.task = taskIn.value.trim(); save(); };
+taskIn.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); taskIn.blur(); if (!T.running) start(); } else if (e.key === "Escape") taskIn.blur(); };
 
 /* ================= Library ================= */
 let detailId = null;
@@ -1104,21 +1460,26 @@ function openLibrary(){
   $("#libBg").style.backgroundImage = `url('${img(curScene, true)}')`;
   $("#library").classList.add("open"); document.body.classList.add("library");
 }
-function closeLibrary(){ $("#library").classList.remove("open"); document.body.classList.remove("library"); }
+function closeLibrary(){ $("#library").classList.remove("open"); document.body.classList.remove("library"); unloadVideo($("#dImg video")); }
 function openDetail(id){
   const sc = byId(id); detailId = id;
   $("#dImg").style.backgroundImage = `url('${img(id)}')`;
+  const dv = $("#dImg video"); dv.classList.remove("on"); unloadVideo(dv);
+  if (sc.vid && S.motion){ dv.onplaying = () => dv.classList.add("on"); dv.src = vid(id); dv.play().catch(() => {}); }
+  Sound.preload(sc.sound);
   $("#dTitle").textContent = sc.name; $("#dLoc").textContent = sc.loc;
   $("#dHead").textContent = sc.head; $("#dDesc").textContent = sc.desc;
   const cr = CREDITS[id];
-  $("#dCredit").innerHTML = cr ? `Fotoğraf: ${cr.author} · <a href="${cr.page}" target="_blank" rel="noopener">${cr.license}</a> · Wikimedia Commons` : "";
+  const sr = (window.SOUND_CREDITS || {})[sc.sound];
+  $("#dCredit").innerHTML = (cr ? `${sc.vid ? "Video" : "Fotoğraf"}: ${cr.author} · <a href="${cr.page}" target="_blank" rel="noopener">${cr.license}</a>` : "")
+    + (sr ? `<br>Ses: ${sr.author} · <a href="${sr.page}" target="_blank" rel="noopener">${sr.license}</a>` : "") + (cr || sr ? "<br>Kaynak: Wikimedia Commons" : "");
   const fv = favs.includes(id);
   $("#dFav").classList.toggle("fav", fv); $("#dFav svg").setAttribute("fill", fv ? "currentColor" : "none");
   $("#dPlay").innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${ICON.play}</svg>${curScene === id ? "Devam et" : "Oynat"}`;
   $("#libBg").style.backgroundImage = `url('${img(id, true)}')`;
   $("#libList").style.display = "none"; $("#detail").classList.add("open");
 }
-$("#detailBack").onclick = () => { $("#detail").classList.remove("open"); $("#libList").style.display = ""; $("#libBg").style.backgroundImage = `url('${img(curScene, true)}')`; buildLibrary(); };
+$("#detailBack").onclick = () => { unloadVideo($("#dImg video")); $("#detail").classList.remove("open"); $("#libList").style.display = ""; $("#libBg").style.backgroundImage = `url('${img(curScene, true)}')`; buildLibrary(); };
 $("#dPlay").onclick = () => { S.workScene = null; chooseScene(detailId); Sound.unlock(); if (S.sound) Sound.on(); closeLibrary(); };
 $("#dFav").onclick = () => { favs = favs.includes(detailId) ? favs.filter(x => x !== detailId) : [...favs, detailId]; LS.set("favs", favs); openDetail(detailId); };
 $$("[data-close-lib]").forEach(b => b.onclick = closeLibrary);
@@ -1151,7 +1512,7 @@ function updateStats(){
   $("#histN").textContent = list.length ? `${list.length} seans` : "";
   ul.innerHTML = list.length ? "" : `<li style="justify-content:center;color:var(--text-3)">Henüz seans yok. İlk odağını başlat.</li>`;
   list.forEach(x => { const li = document.createElement("li");
-    const a = document.createElement("span"); a.textContent = `${new Date(x.t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})} · ${x.kind === "stopwatch" ? "Kronometre" : "Pomodoro"}${x.done ? "" : " (yarım)"} · ${byId(x.scene).name}`;
+    const a = document.createElement("span"); a.textContent = `${new Date(x.t).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})} · ${x.task || (x.kind === "stopwatch" ? "Kronometre" : "Pomodoro")}${x.done ? "" : " (yarım)"} · ${byId(x.scene).short}`;
     const b = document.createElement("b"); b.textContent = fmtMin(x.sec/60); li.append(a, b); ul.appendChild(li); });
   drawChart();
 }
@@ -1203,10 +1564,10 @@ setInterval(updateClock, 10000);
 let idleT;
 function idleKick(){
   document.body.classList.remove("idle"); clearTimeout(idleT);
-  if (S.hide === "auto") idleT = setTimeout(() => {
-    if (!openPanel && $("#custom").classList.contains("hidden") && !$("#library").classList.contains("open") && cardHidden && !$("#dock").classList.contains("expanded"))
+  if (S.hide !== "never") idleT = setTimeout(() => {
+    if (!openPanel && $("#custom").classList.contains("hidden") && !$("#library").classList.contains("open") && cardHidden && !$("#dock").classList.contains("expanded") && !sheetOpen && document.activeElement !== taskIn)
       document.body.classList.add("idle");
-  }, 3500);
+  }, S.hide === "slow" ? 10000 : 3500);
 }
 ["pointermove","pointerdown","keydown","wheel"].forEach(ev => addEventListener(ev, idleKick, { passive:true }));
 
@@ -1224,13 +1585,23 @@ let toastT;
 function toast(msg, cls){ const t = $("#toast"); t.innerHTML = ""; const s = document.createElement("span"); if (cls) s.className = cls; s.textContent = msg; t.appendChild(s);
   t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); }
 
+/* ================= Liquid glass pointer light ================= */
+let litEl = null;
+addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse") return;
+  const g = e.target.closest && e.target.closest(".glass:not(.panel)");
+  if (g !== litEl){ litEl && litEl.classList.remove("lit"); litEl = g; g && g.classList.add("lit"); }
+  if (g){ const r = g.getBoundingClientRect(); g.style.setProperty("--mx", e.clientX - r.left + "px"); g.style.setProperty("--my", e.clientY - r.top + "px"); }
+}, { passive:true });
+
 /* ================= Keyboard ================= */
 addEventListener("keydown", e => {
   if (e.target.matches("input") || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (e.code === "Space"){ e.preventDefault(); toggle(); }
   else if (k === "escape"){
-    if ($("#infoPop").classList.contains("open")) $("#infoPop").classList.remove("open");
+    if (sheetOpen) closeSheet();
+    else if ($("#infoPop").classList.contains("open")) $("#infoPop").classList.remove("open");
     else if ($("#library").classList.contains("open")) closeLibrary();
     else if (openPanel) closePanels();
     else if (!$("#custom").classList.contains("hidden")) closeCustom();
