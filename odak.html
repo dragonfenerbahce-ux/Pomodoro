@@ -441,6 +441,108 @@ body.inspect .sheet.open{transform:none}
   .card-actions{gap:8px}
   .pill{height:46px;padding:0 18px;font-size:17px}
 }
+/* ===== Landscape phones (short, wide screens) ===== */
+@media (max-height:520px) and (orientation:landscape){
+  /* timer card: dial on the left, controls on the right */
+  #card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto 1fr;align-items:center;justify-items:center;
+    width:min(760px,calc(100vw - 110px));height:calc(100vh - 20px);top:50%;left:calc(50% - 30px);padding:0 22px 0 12px;border-radius:30px}
+  #card .grab-hit{grid-column:1/-1;grid-row:1;padding:8px 46px 2px}
+  .dial-wrap{grid-column:1;grid-row:2/7;width:auto;height:100%;padding-bottom:10px}
+  #dial{width:min(320px,calc(100vh - 56px))}
+  .dial-label{font-size:20px}
+  .dial-num{font-size:min(64px,14vh)}
+  .dial-unit{font-size:22px}
+  .dial-value.long .dial-num{font-size:min(46px,10vh)}
+  .dial-value.long .dial-unit{font-size:18px}
+  .dial-sub{font-size:15px;margin-top:2px;min-height:18px}
+  .task{grid-column:2;grid-row:3;width:100%;max-width:340px;height:42px;margin:0 0 12px}
+  .card-actions{grid-column:2;grid-row:4;margin:0 0 10px}
+  .tabs{grid-column:2;grid-row:5;padding:4px 0 0;gap:32px}
+  .tab svg{width:28px;height:28px}
+  .pill{height:44px;padding:0 16px;font-size:16px;gap:8px}
+  .card-actions{gap:8px}
+  .info-btn{width:34px;height:34px}
+  .info-btn svg{width:22px;height:22px}
+  body.card-open #clock{opacity:0}
+  #clock{left:22px;top:12px}
+  #clock .t{font-size:34px}
+  #clock .d{font-size:15px}
+  #mini{top:10px}
+
+  /* dock: compact vertical column on the right */
+  #dock{right:10px;bottom:10px;flex-direction:column;align-items:flex-end;gap:8px}
+  #dock .more-row{position:static;flex-direction:row}
+  .more-items{flex-direction:row}
+  .round{width:46px;height:46px}
+  .round svg{width:22px;height:22px}
+  .rail{flex-direction:column;width:46px;height:auto;padding:12px 0;border-radius:23px;gap:14px}
+  .rail button svg{width:24px;height:24px}
+  .rail button i{display:none}
+
+  /* panels: right side, preview of the scene on the left */
+  body.inspect #stage{transform:translateX(-26vw) scale(.42)}
+  .panel{left:auto;right:66px;top:8px;bottom:8px;height:auto;width:min(460px,calc(100vw - 90px - 34vw));padding:16px 14px;border-radius:28px;
+    transform:translateX(calc(100% + 100px))}
+  .panel.open{transform:none}
+  .panel h2{font-size:21px;margin-bottom:12px}
+  .panel h4{font-size:15px;margin:12px 0 8px 4px}
+  .panel-close{top:12px;right:12px;width:34px;height:34px}
+  .tiles{grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{min-height:92px;padding:10px 10px 9px;border-radius:18px}
+  .tile .ic{top:10px;left:10px;width:24px;height:24px}
+  .tile .tt{font-size:13.5px}
+  .tile .sv{font-size:12px}
+  .stat .v{font-size:30px}
+  .stat,.box{padding:12px 14px}
+
+  /* sheets */
+  .sheet{bottom:8px;max-height:calc(100vh - 16px);border-radius:28px;padding:0 16px 14px}
+  body.inspect .sheet{left:auto;right:66px;width:min(440px,calc(100vw - 90px));transform:translateY(calc(100% + 40px))}
+  body.inspect .sheet.open{transform:none}
+  .sheet h3{font-size:24px}
+  .sheet-note{font-size:13px;margin:2px 0 8px}
+  .pk-list.grid{grid-template-columns:repeat(9,1fr);padding:6px 4px}
+  .pk-list.grid .sw{width:34px;height:34px}
+  .pk-list.grid .tx b{font-size:12px}
+  .pk-list button{min-height:46px;padding:6px 14px}
+  #durSheet{display:grid;grid-template-columns:1fr auto;grid-template-areas:"grab grab" "title wheels" "chips wheels" "sum wheels" "act wheels";
+    column-gap:14px;align-items:center;width:min(660px,calc(100vw - 20px))}
+  #durSheet .grab-hit{grid-area:grab;padding:8px 46px 4px}
+  #durSheet h3{grid-area:title}
+  #durSheet .sheet-note{display:none}
+  #durSheet .chips{grid-area:chips;margin:6px 0}
+  #durSheet .chips button{height:32px;padding:0 12px;font-size:14px}
+  #durSheet .du-sum{grid-area:sum;margin:4px 0 8px;font-size:17px}
+  #durSheet .du-actions{grid-area:act}
+  #durSheet .du-actions .pill{height:42px}
+  #durSheet .wheels{grid-area:wheels;height:min(220px,calc(100vh - 70px))}
+  .wheel{height:min(220px,calc(100vh - 70px));width:78px}
+  .wheel .pad{height:calc((min(220px,100vh - 70px) - 46px)/2)}
+
+  /* customise sheet & library */
+  #custom{max-height:calc(100vh - 16px);width:min(600px,calc(100vw - 120px));left:calc(50% - 30px)}
+  #custom h2{font-size:26px}
+  .row{min-height:52px}
+  .detail{flex-direction:row;align-items:center;padding:16px 28px 80px 28px;gap:28px;overflow:hidden}
+  .detail .meta{max-height:calc(100vh - 96px);overflow:auto;padding-right:4px}
+  .detail .meta::-webkit-scrollbar{width:0}
+  .detail .bigc{width:min(34vw,calc(100vh - 120px))}
+  .detail h2{font-size:clamp(30px,5vw,48px)}
+  .detail .loc{font-size:19px}
+  .d-actions{margin:14px 0}
+  .dcard{padding:16px 18px}
+  .dcard h3{font-size:22px}
+  .dcard p{font-size:15px}
+  .back{top:12px;left:12px}
+  .lib-hero{padding-top:3vh}
+  .lib-hero h1{font-size:34px}
+  .shelf{margin-top:22px}
+  .shelf h3{font-size:26px}
+  .portal{width:clamp(120px,17vw,180px)}
+  #player{height:60px;bottom:10px;width:min(560px,calc(100vw - 140px))}
+  #player .pc{width:60px;height:60px}
+  #player .pt b{font-size:20px}
+}
 @media (prefers-reduced-motion:reduce){ body.motion .layer img{animation:none} *{transition-duration:.01s!important} }
 </style>
 </head>
